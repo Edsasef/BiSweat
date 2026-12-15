@@ -1,0 +1,11 @@
+.git
+.gitignore
+.vs
+bin/
+obj/
+Data/*.db
+Data/*.db-shm
+Data/*.db-wal
+baslat.bat
+README.md
+*.log

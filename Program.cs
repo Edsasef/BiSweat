@@ -1,13 +1,29 @@
 using BiSweat.Data;
 using BiSweat.Services;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var envPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(envPort) && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{envPort}");
+}
+
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
-var dbPath = Path.Combine(builder.Environment.ContentRootPath, "Data", "bisweat.db");
+var dataDir = Environment.GetEnvironmentVariable("DATA_DIR");
+var dbPath = !string.IsNullOrWhiteSpace(dataDir)
+    ? Path.Combine(dataDir, "bisweat.db")
+    : Path.Combine(builder.Environment.ContentRootPath, "Data", "bisweat.db");
 Directory.CreateDirectory(Path.GetDirectoryName(dbPath)!);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -56,6 +72,8 @@ using (var scope = app.Services.CreateScope())
     DbInitializer.Initialize(db);
 }
 
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -68,6 +86,8 @@ app.UseRouting();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok", app = "BiSweat" }));
 
 app.MapControllerRoute(
     name: "product-detail",

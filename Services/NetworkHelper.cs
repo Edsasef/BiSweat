@@ -8,9 +8,19 @@ public static class NetworkHelper
 {
     public static string GetLanBaseUrl(HttpRequest request)
     {
-        var port = request.Host.Port ?? 5088;
         var scheme = request.Scheme;
+        var hostName = request.Host.Host;
 
+        // Cloud / public domain (Railway, Fly.io, custom domain): use exact public origin
+        var isLocalHost = string.Equals(hostName, "localhost", StringComparison.OrdinalIgnoreCase)
+                          || hostName == "127.0.0.1"
+                          || hostName == "0.0.0.0"
+                          || hostName == "::1";
+
+        if (!isLocalHost && !string.IsNullOrWhiteSpace(hostName))
+            return $"{scheme}://{request.Host}";
+
+        var port = request.Host.Port ?? 5088;
         var lanIp = GetLocalIpv4Address();
         if (!string.IsNullOrWhiteSpace(lanIp))
             return $"{scheme}://{lanIp}:{port}";
