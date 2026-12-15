@@ -1,0 +1,58 @@
+@model Order
+@{
+    ViewData["Title"] = "Sipariş Alındı";
+}
+
+<section class="bs-section">
+    <div class="bs-container">
+        <div class="bs-confirm-card">
+            <div class="bs-confirm-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <h1 class="bs-heading">SİPARİŞİNİZ ALINDI</h1>
+            <p class="bs-subhead">Teşekkürler <strong>@Model.CustomerName</strong>, BiSweat siparişiniz veritabanına kaydedildi ve hazırlanma aşamasına alındı.</p>
+
+            <div class="bs-confirm-meta">
+                <div>
+                    <small>Sipariş Numarası</small>
+                    <strong class="bs-mono">@Model.OrderNumber</strong>
+                </div>
+                <div>
+                    <small>Durum</small>
+                    <strong class="bs-status-pill">@Model.Status</strong>
+                </div>
+                <div>
+                    <small>Toplam Tutar</small>
+                    <strong class="bs-mono">@Model.TotalAmount.ToString("N0") ₺</strong>
+                </div>
+            </div>
+
+            <div class="bs-confirm-items">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="bs-checkout-item">
+                        <img src="@item.ProductImageUrl" alt="@item.ProductName" />
+                        <div>
+                            <strong>@item.ProductName</strong>
+                            <small>Beden: @item.SelectedSize · Adet: @item.Quantity</small>
+                        </div>
+                        <span class="bs-mono">@item.LineTotal.ToString("N0") ₺</span>
+                    </div>
+                }
+            </div>
+
+            <div class="bs-confirm-actions">
+                <a asp-controller="Home" asp-action="OrderTrack" asp-route-orderNumber="@Model.OrderNumber" class="bs-btn bs-btn--dark">Siparişi Takip Et</a>
+                @if (Model.Status is "Beklemede" or "Hazırlanıyor")
+                {
+                    <form asp-controller="Home" asp-action="CancelOrder" method="post" class="js-cancel-order-form" data-order-number="@Model.OrderNumber">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="orderNumber" value="@Model.OrderNumber" />
+                        <button type="submit" class="bs-btn bs-btn--danger">Siparişi İptal Et</button>
+                    </form>
+                }
+                <a asp-controller="Shop" asp-action="Index" class="bs-btn bs-btn--outline">Alışverişe Dön</a>
+            </div>
+        </div>
+    </div>
+</section>

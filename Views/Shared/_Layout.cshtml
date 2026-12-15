@@ -1,0 +1,365 @@
+﻿@using Microsoft.AspNetCore.Authentication
+@inject CartService CartService
+@inject WishlistService WishlistService
+@inject SiteSettingsService SiteSettingsService
+@{
+    var cartCount = CartService.GetTotalCount();
+    var wishCount = await WishlistService.GetCountAsync();
+    var siteSettings = await SiteSettingsService.GetSettingsAsync();
+    var currentPath = Context.Request.Path.Value?.ToLowerInvariant() ?? "/";
+    var currentCategory = Context.Request.Query["category"].ToString().ToLowerInvariant();
+    var isShopPage = currentPath.StartsWith("/koleksiyon") || currentPath.StartsWith("/shop");
+    var isNavCategory = currentCategory is "kapusonlu-hoodie" or "crewneck" or "half-zip" or "antrenman";
+    var customerAuth = await Context.AuthenticateAsync("CustomerCookie");
+    var isCustomerLoggedIn = customerAuth.Succeeded;
+    var customerName = customerAuth.Principal?.Identity?.Name;
+    var adminAuth = await Context.AuthenticateAsync("AdminCookie");
+    var isAdminLoggedIn = adminAuth.Succeeded;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} — BiSweat" : "BiSweat — Spor Sweatshirt Tasarım & Mağaza")</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23111315'/%3E%3Cpath d='M10 9.5H19.8C23.2 9.5 25.4 11.2 25.4 14.1C25.4 16 24.3 17.3 22.5 17.9C24.8 18.4 26.2 20 26.2 22.3C26.2 25.5 23.7 27.2 20 27.2H10V9.5Z' fill='%23FFFFFF'/%3E%3Cpath d='M26.5 9.5H29.5L27.2 14.2H24.2L26.5 9.5Z' fill='%23E8451E'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="~/css/bisweat.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="bs-topbar">
+        <div class="bs-container bs-topbar__inner">
+            <div class="bs-topbar__left">
+                <span class="bs-topbar__dot" aria-hidden="true"></span>
+                <span>@siteSettings.AnnouncementText</span>
+                @if (!string.IsNullOrWhiteSpace(siteSettings.AnnouncementSubtext))
+                {
+                    <span class="bs-topbar__sep" aria-hidden="true">·</span>
+                    <span class="bs-topbar__hide-sm">@siteSettings.AnnouncementSubtext</span>
+                }
+            </div>
+            <div class="bs-topbar__right">
+                <a href="/?acilis=1" class="bs-topbar__hide-xs">Açılış Ekranı</a>
+                <a asp-controller="Home" asp-action="OrderTrack">Sipariş Takip</a>
+                <a asp-controller="Home" asp-action="SizeGuide" class="bs-topbar__hide-xs">Beden Rehberi</a>
+                <a asp-controller="MobilOnay" asp-action="Index" target="_blank" rel="noopener">Tosun Bank Mobil</a>
+                <a asp-controller="Admin" asp-action="Index" class="bs-topbar__admin">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span>@(isAdminLoggedIn ? "Admin Panel (Aktif)" : "Admin Panel")</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <header class="bs-header" id="site-header">
+        <div class="bs-container bs-header__inner">
+            <a asp-controller="Home" asp-action="Index" class="bs-header__brand">
+                <partial name="_BrandLogo" model="@("dark")" />
+            </a>
+
+            <nav class="bs-nav" aria-label="Ana gezinme">
+                <a asp-controller="Home" asp-action="Index" class="@(currentPath == "/" ? "is-active" : "")">Ana Sayfa</a>
+                <a asp-controller="Shop" asp-action="Index" class="@(isShopPage && !isNavCategory ? "is-active" : "")">Koleksiyon</a>
+                <a asp-controller="Shop" asp-action="Index" asp-route-category="kapusonlu-hoodie" class="@(isShopPage && currentCategory == "kapusonlu-hoodie" ? "is-active" : "")">Hoodie</a>
+                <a asp-controller="Shop" asp-action="Index" asp-route-category="crewneck" class="@(isShopPage && currentCategory == "crewneck" ? "is-active" : "")">Crewneck</a>
+                <a asp-controller="Shop" asp-action="Index" asp-route-category="half-zip" class="@(isShopPage && currentCategory == "half-zip" ? "is-active" : "")">Half-Zip</a>
+                <a asp-controller="Shop" asp-action="Index" asp-route-category="antrenman" class="@(isShopPage && currentCategory == "antrenman" ? "is-active" : "")">Antrenman</a>
+                <a asp-controller="Studio" asp-action="Index" class="bs-nav__studio @(currentPath.StartsWith("/tasarim") || currentPath.StartsWith("/studio") ? "is-active" : "")">
+                    <span class="bs-nav__studio-dot" aria-hidden="true"></span>
+                    <span>Tasarım Stüdyosu</span>
+                </a>
+            </nav>
+
+            <div class="bs-header__actions">
+                <button type="button" class="bs-icon-btn" id="header-search-toggle" aria-label="Ürün ara" aria-expanded="false" aria-controls="header-search-drawer" title="Ürün Ara">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </button>
+
+                <a asp-controller="Wishlist" asp-action="Index" class="bs-wish-btn" aria-label="Favorilerim" title="Favorilerim">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                    <span class="bs-wish-badge" id="header-wish-count">@wishCount</span>
+                </a>
+
+                <span class="bs-header__divider" aria-hidden="true"></span>
+
+                @if (isCustomerLoggedIn)
+                {
+                    <a asp-controller="Account" asp-action="Profile" class="bs-user-btn" title="Hesabım">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <span>@customerName</span>
+                    </a>
+                }
+                else
+                {
+                    <div class="bs-auth-menu">
+                        <a asp-controller="Account" asp-action="Register" class="bs-user-btn bs-user-btn--register" title="Kayıt Ol">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+                            <span>Kayıt Ol</span>
+                            <svg class="bs-auth-menu__chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </a>
+                        <div class="bs-auth-menu__drop">
+                            <a asp-controller="Account" asp-action="Login" class="bs-auth-menu__login" title="Giriş Yap">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+                                <span>Giriş Yap</span>
+                            </a>
+                        </div>
+                    </div>
+                }
+
+                <a asp-controller="Cart" asp-action="Index" class="bs-cart-btn" aria-label="Sepet">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                    <span class="bs-cart-btn__label">Sepet</span>
+                    <span class="bs-cart-badge" id="header-cart-count">@cartCount</span>
+                </a>
+
+                <button type="button" class="bs-mobile-toggle" id="mobile-nav-toggle" aria-label="Menüyü aç" aria-expanded="false">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="bs-search-drawer" id="header-search-drawer" hidden>
+            <div class="bs-container bs-search-drawer__inner">
+                <form asp-controller="Shop" asp-action="Index" method="get" class="bs-search-drawer__form" role="search">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" name="search" id="header-search-input" placeholder="Model, renk, 420 GSM veya ürün kodu ara..." aria-label="Sweatshirt ara" autocomplete="off" />
+                    <button type="submit" class="bs-search-drawer__submit">Ara</button>
+                    <button type="button" class="bs-search-drawer__close" id="header-search-close" aria-label="Aramayı kapat">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                </form>
+                <div class="bs-search-drawer__quick">
+                    <span>Popüler aramalar:</span>
+                    <a asp-controller="Shop" asp-action="Index" asp-route-search="Beşiktaş">Beşiktaş 1903</a>
+                    <a asp-controller="Shop" asp-action="Index" asp-route-category="kapusonlu-hoodie">420 GSM Hoodie</a>
+                    <a asp-controller="Shop" asp-action="Index" asp-route-category="half-zip">Half-Zip</a>
+                    <a asp-controller="Shop" asp-action="Index" asp-route-category="crewneck">Crewneck</a>
+                    <a asp-controller="Studio" asp-action="Index">Kendi Sweat'ini Tasarla</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="bs-mobile-drawer" id="mobile-drawer" hidden>
+            <form asp-controller="Shop" asp-action="Index" method="get" class="bs-mobile-search">
+                <input type="search" name="search" placeholder="Model, renk veya kod ara..." />
+                <button type="submit">Ara</button>
+            </form>
+            <nav class="bs-mobile-nav">
+                <a asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                <a asp-controller="Shop" asp-action="Index">Tüm Koleksiyon</a>
+                <a asp-controller="Shop" asp-action="Index" asp-route-category="kapusonlu-hoodie">Kapüşonlu Hoodie</a>
+                <a asp-controller="Shop" asp-action="Index" asp-route-category="crewneck">Crewneck</a>
+                <a asp-controller="Shop" asp-action="Index" asp-route-category="half-zip">Half-Zip</a>
+                <a asp-controller="Shop" asp-action="Index" asp-route-category="antrenman">Antrenman</a>
+                <a asp-controller="Studio" asp-action="Index">Tasarım Stüdyosu</a>
+                <a asp-controller="Wishlist" asp-action="Index">Favorilerim (@wishCount)</a>
+                <a asp-controller="Home" asp-action="SizeGuide">Beden Rehberi</a>
+                <a asp-controller="Home" asp-action="OrderTrack">Sipariş Takip</a>
+                <a asp-controller="MobilOnay" asp-action="Index" target="_blank" rel="noopener">Tosun Bank Mobil</a>
+                @if (isCustomerLoggedIn)
+                {
+                    <a asp-controller="Account" asp-action="Profile">Hesabım (@customerName)</a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login">Üye Girişi / Kayıt Ol</a>
+                }
+                <a asp-controller="Admin" asp-action="Index" class="bs-mobile-nav__admin">Admin Paneli</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main-content">
+        @RenderBody()
+    </main>
+
+    <div class="bs-toast" id="bs-toast" role="status" aria-live="polite" hidden>
+        <span class="bs-toast__dot"></span>
+        <span class="bs-toast__text" id="bs-toast-text"></span>
+        <a asp-controller="Cart" asp-action="Index" class="bs-toast__link">Sepete Git</a>
+    </div>
+
+    <div class="bs-modal-backdrop" id="bs-cancel-modal" role="dialog" aria-modal="true" aria-labelledby="bs-cancel-modal-title" hidden>
+        <div class="bs-modal-card">
+            <button type="button" class="bs-modal-close" id="bs-cancel-modal-close" aria-label="Kapat">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+            <div class="bs-modal-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
+            </div>
+            <h2 class="bs-modal-title" id="bs-cancel-modal-title">SİPARİŞİ İPTAL ET</h2>
+            <div class="bs-modal-order-tag">
+                <span>Sipariş No:</span>
+                <strong class="bs-mono" id="bs-cancel-order-number">BSW-0000</strong>
+            </div>
+            <p class="bs-modal-desc">
+                Bu siparişi iptal etmek istediğinize emin misiniz? Onayladığınızda sipariş durumu <strong>İptal</strong> olarak güncellenir ve ürün stokları iade edilir.
+            </p>
+            <div class="bs-modal-actions">
+                <button type="button" class="bs-btn bs-btn--outline bs-btn--lg" id="bs-cancel-modal-dismiss">Vazgeç</button>
+                <button type="button" class="bs-btn bs-btn--danger-solid bs-btn--lg" id="bs-cancel-modal-confirm">Evet, İptal Et</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bs-footer" id="site-footer">
+        <div class="bs-footer__club">
+            <div class="bs-container bs-footer__club-inner">
+                <div class="bs-footer__club-copy">
+                    <h2>BiSweat Hareket Kulübü</h2>
+                    <p>Yeni sezon 420 GSM drop tarihleri, sınırlı renk serileri ve üyelere özel erken erişim e-postaları doğrudan gelen kutunuzda.</p>
+                </div>
+                <div class="bs-footer__club-formwrap">
+                    <form asp-controller="Home" asp-action="SubscribeNewsletter" method="post" class="bs-footer__form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                        <input type="email" name="email" required placeholder="E-posta adresiniz (ornek@eposta.com)" aria-label="Bülten e-posta adresi" />
+                        <button type="submit" class="bs-btn bs-btn--accent">Katıl</button>
+                    </form>
+                    @if (TempData["NewsletterSuccess"] != null)
+                    {
+                        <p class="bs-footer__msg bs-footer__msg--ok">@TempData["NewsletterSuccess"]</p>
+                    }
+                    @if (TempData["NewsletterError"] != null)
+                    {
+                        <p class="bs-footer__msg bs-footer__msg--err">@TempData["NewsletterError"]</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="bs-container bs-footer__main">
+            <div class="bs-footer__brand-col">
+                <a asp-controller="Home" asp-action="Index" class="bs-footer__logo-link">
+                    <partial name="_BrandLogo" model="@("light")" />
+                </a>
+                <p class="bs-footer__desc">
+                    İstanbul’da tasarlanan, yüksek gramajlı organik pamuk dokularla üretilen yeni nesil spor sweatshirt stüdyosu. Pistten şehre kesintisiz hareket özgürlüğü.
+                </p>
+
+                <div class="bs-footer__studio-meta">
+                    <div>
+                        <strong>Stüdyo &amp; Showroom</strong>
+                        <span>Moda Cad. No:84, Kadıköy / İstanbul</span>
+                    </div>
+                    <div>
+                        <strong>Çalışma Saatleri</strong>
+                        <span>Pazartesi – Cumartesi · 09:00 – 19:00</span>
+                    </div>
+                </div>
+
+                <div class="bs-footer__socials" aria-label="Sosyal medya">
+                    <a href="https://instagram.com" target="_blank" rel="noopener" aria-label="BiSweat Instagram">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                    </a>
+                    <a href="https://x.com" target="_blank" rel="noopener" aria-label="BiSweat X">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l11.733 16h4.267l-11.733 -16z"/><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"/></svg>
+                    </a>
+                    <a href="https://youtube.com" target="_blank" rel="noopener" aria-label="BiSweat YouTube">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/></svg>
+                    </a>
+                    <a href="https://strava.com" target="_blank" rel="noopener" aria-label="BiSweat Run Club">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-8 14h6l-1 6 9-14h-6l0-6z"/></svg>
+                    </a>
+                </div>
+            </div>
+
+            <div class="bs-footer__col">
+                <h3>Koleksiyon</h3>
+                <ul>
+                    <li><a asp-controller="Shop" asp-action="Index">Tüm Sweatshirtler</a></li>
+                    <li><a asp-controller="Shop" asp-action="Index" asp-route-category="kapusonlu-hoodie">Kapüşonlu Hoodie</a></li>
+                    <li><a asp-controller="Shop" asp-action="Index" asp-route-category="crewneck">Crewneck Modeller</a></li>
+                    <li><a asp-controller="Shop" asp-action="Index" asp-route-category="half-zip">Half-Zip Serisi</a></li>
+                    <li><a asp-controller="Shop" asp-action="Index" asp-route-category="antrenman">Antrenman &amp; Teknik</a></li>
+                    <li><a asp-controller="Shop" asp-action="Index" asp-route-category="oversize">440 GSM Oversize</a></li>
+                </ul>
+            </div>
+
+            <div class="bs-footer__col">
+                <h3>Hızlı Linkler</h3>
+                <ul>
+                    <li><a asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                    <li><a asp-controller="Shop" asp-action="Index" asp-route-sort="newest">Yeni Gelenler</a></li>
+                    <li><a asp-controller="Shop" asp-action="Index" asp-route-fit="Oversize">Oversize Kalıp Seçkisi</a></li>
+                    <li><a asp-controller="Home" asp-action="SizeGuide">Beden &amp; Ölçü Rehberi</a></li>
+                    <li><a asp-controller="Home" asp-action="OrderTrack">Sipariş Takip</a></li>
+                    <li><a asp-controller="Account" asp-action="@(isCustomerLoggedIn ? "Profile" : "Login")">@(isCustomerLoggedIn ? "Hesabım" : "Üye Girişi / Kayıt Ol")</a></li>
+                    <li><a asp-controller="Cart" asp-action="Index">Sepetim (@cartCount)</a></li>
+                    <li><a asp-controller="Admin" asp-action="Index" class="bs-footer__highlight-link">Admin Yönetim Paneli</a></li>
+                </ul>
+            </div>
+
+            <div class="bs-footer__col">
+                <h3>Müşteri Hizmetleri</h3>
+                <ul>
+                    <li><a asp-controller="Home" asp-action="OrderTrack">Kargo ve Teslimat Süreçleri</a></li>
+                    <li><a asp-controller="Home" asp-action="SizeGuide">Kumaş &amp; Yıkama Bakımı</a></li>
+                    <li><a asp-controller="Shop" asp-action="Index" asp-route-inStockOnly="true">Hemen Kargoda Ürünler</a></li>
+                    <li><a href="mailto:destek@bisweat.com">destek@bisweat.com</a></li>
+                    <li><a href="tel:+902165554210">+90 (216) 555 42 10</a></li>
+                </ul>
+
+                <div class="bs-footer__guarantees">
+                    <div class="bs-footer__g-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>256-Bit Güvenli Ödeme</span>
+                    </div>
+                    <div class="bs-footer__g-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"/><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><path d="M15 18H9"/><circle cx="17" cy="18" r="2"/></svg>
+                        <span>30 Gün Koşulsuz Değişim</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bs-footer__bottom">
+            <div class="bs-container bs-footer__bottom-inner">
+                <p class="bs-footer__copy">© @DateTime.UtcNow.Year BiSweat Sportswear Studio. Tüm hakları saklıdır.</p>
+                <div class="bs-footer__payments" aria-label="Desteklenen ödeme yöntemleri">
+                    <span class="bs-pay-logo" title="Visa" aria-label="Visa">
+                        <svg width="46" height="16" viewBox="0 0 64 22" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+                            <path d="M26.2 3.2L22.5 18.8H18.1L21.8 3.2H26.2ZM44.7 13.3L47 6.9L48.3 13.3H44.7ZM49.6 18.8H53.6L50.1 3.2H46.4C45.5 3.2 44.8 3.7 44.5 4.5L38.1 18.8H42.7L43.6 16.3H49.2L49.6 18.8ZM38.3 13.7C38.3 9.6 32.6 9.4 32.6 7.5C32.6 6.9 33.2 6.3 34.4 6.2C35.1 6.1 36.8 6.1 38.8 7L39.6 3.5C38.5 3.1 37.1 2.7 35.4 2.7C31 2.7 28 5 28 8.3C28 10.7 30.2 12.1 31.9 12.9C33.6 13.7 34.2 14.3 34.2 15C34.2 16.2 32.8 16.7 31.5 16.7C29.3 16.7 28 16.1 26.9 15.6L26.1 19.2C27.2 19.7 29.2 20.1 31.2 20.1C35.9 20.1 38.3 17.8 38.3 13.7ZM18.9 3.2L11.8 18.8H7.2L3.7 6.4C3.5 5.6 3.3 5.3 2.7 4.9C1.7 4.4 0.1 3.9 0 3.9L0.1 3.2H7.5C8.5 3.2 9.3 3.8 9.5 4.9L11.3 14.4L14.5 3.2H18.9Z" fill="#FFFFFF"/>
+                            <path d="M8.1 3.2H0.7L0.6 3.9C2.5 4.4 4.1 5.1 5.1 6.1L7.2 4.1C7.5 3.6 7.8 3.3 8.1 3.2Z" fill="#F7B600"/>
+                        </svg>
+                    </span>
+                    <span class="bs-pay-logo" title="Mastercard" aria-label="Mastercard">
+                        <svg width="36" height="22" viewBox="0 0 38 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+                            <circle cx="14" cy="12" r="8.5" fill="#EB001B"/>
+                            <circle cx="24" cy="12" r="8.5" fill="#F79E1B"/>
+                            <path d="M19 5.3C20.9 6.8 22.1 9.3 22.1 12C22.1 14.7 20.9 17.2 19 18.7C17.1 17.2 15.9 14.7 15.9 12C15.9 9.3 17.1 6.8 19 5.3Z" fill="#FF5F00"/>
+                        </svg>
+                    </span>
+                    <span class="bs-pay-logo" title="Troy" aria-label="Troy">
+                        <svg width="46" height="18" viewBox="0 0 64 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+                            <path d="M6 7.5H13.5V10.1H10.7V17.5H7.7V10.1H6V7.5Z" fill="#FFFFFF"/>
+                            <path d="M15.6 10.2H18.4V11.6C19 10.5 20.1 10 21.5 10V12.8C20 12.8 18.6 13.5 18.6 15.3V17.5H15.6V10.2Z" fill="#FFFFFF"/>
+                            <path d="M27.6 10C30.4 10 32.4 11.7 32.4 13.9C32.4 16.1 30.4 17.8 27.6 17.8C24.8 17.8 22.8 16.1 22.8 13.9C22.8 11.7 24.8 10 27.6 10ZM27.6 12.4C26.4 12.4 25.6 13 25.6 13.9C25.6 14.8 26.4 15.4 27.6 15.4C28.8 15.4 29.6 14.8 29.6 13.9C29.6 13 28.8 12.4 27.6 12.4Z" fill="#00B5E2"/>
+                            <path d="M33.2 10.2H36.3L38.3 14.7L40.3 10.2H43.3L38.4 20.5H35.4L36.8 17.4L33.2 10.2Z" fill="#FFFFFF"/>
+                            <path d="M47 6.5L56.5 12L47 17.5V14L50.8 12L47 10V6.5Z" fill="#00B5E2"/>
+                        </svg>
+                    </span>
+                    <span class="bs-pay-logo" title="American Express" aria-label="American Express">
+                        <svg width="46" height="18" viewBox="0 0 64 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+                            <rect x="2" y="2" width="60" height="20" rx="4" fill="#2E77BC"/>
+                            <path d="M13.5 16.5L16.5 7.5H20.1L23.1 16.5H19.9L19.4 14.8H17.1L16.6 16.5H13.5ZM17.7 12.5H18.9L18.3 10.3L17.7 12.5ZM24.2 16.5V7.5H28.3L29.9 12.6L31.5 7.5H35.6V16.5H32.9V10.6L31 16.5H28.8L26.9 10.6V16.5H24.2ZM37.3 16.5V7.5H45.2V9.8H40.2V10.9H44.9V13.1H40.2V14.2H45.2V16.5H37.3ZM46.1 16.5L49.5 11.9L46.3 7.5H49.7L51.3 10L52.9 7.5H56.2L53 11.9L56.4 16.5H53L51.2 13.8L49.4 16.5H46.1Z" fill="#FFFFFF"/>
+                        </svg>
+                    </span>
+                    <span class="bs-pay-logo" title="Banka Havalesi / EFT" aria-label="Banka Havalesi / EFT">
+                        <svg width="24" height="20" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+                            <path d="M12 2L2 7H22L12 2Z" stroke="#E7E9ED" stroke-width="1.8" stroke-linejoin="round"/>
+                            <path d="M5 10V16M9.5 10V16M14.5 10V16M19 10V16" stroke="#E8451E" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M2 19H22" stroke="#E7E9ED" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/js/bisweat.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

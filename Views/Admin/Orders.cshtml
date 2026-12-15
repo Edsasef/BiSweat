@@ -1,0 +1,63 @@
+@model List<Order>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Sipariş Yönetimi";
+    var statuses = ViewBag.Statuses as string[] ?? Array.Empty<string>();
+    string? selectedStatus = ViewBag.SelectedStatus;
+}
+
+<section class="adm-panel">
+    <div class="adm-status-tabs">
+        <a asp-controller="Admin" asp-action="Orders" class="adm-tab @(string.IsNullOrEmpty(selectedStatus) ? "is-active" : "")">Tümü (@Model.Count)</a>
+        @foreach (var st in statuses)
+        {
+            <a asp-controller="Admin" asp-action="Orders" asp-route-status="@st" class="adm-tab @(selectedStatus == st ? "is-active" : "")">@st</a>
+        }
+    </div>
+
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th>Sipariş No</th>
+                    <th>Müşteri</th>
+                    <th>Ürünler</th>
+                    <th>Toplam</th>
+                    <th>Tarih</th>
+                    <th>Durum Güncelle</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in Model)
+                {
+                    <tr>
+                        <td class="bs-mono"><strong>@order.OrderNumber</strong></td>
+                        <td>
+                            <div><strong>@order.CustomerName</strong></div>
+                            <small class="adm-muted">@order.CustomerPhone · @order.District / @order.City</small>
+                        </td>
+                        <td class="bs-mono">@order.Items.Sum(i => i.Quantity) adet</td>
+                        <td class="bs-mono"><strong>@order.TotalAmount.ToString("N0") ₺</strong></td>
+                        <td class="bs-mono">@order.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>
+                            <form asp-controller="Admin" asp-action="UpdateOrderStatus" method="post" class="adm-inline-status">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@order.Id" />
+                                <select name="status" class="bs-select bs-select--sm" onchange="this.form.submit()">
+                                    @foreach (var st in statuses)
+                                    {
+                                        <option value="@st" selected="@(order.Status == st)">@st</option>
+                                    }
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            <a asp-controller="Admin" asp-action="OrderDetail" asp-route-id="@order.Id" class="adm-link">Detay</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

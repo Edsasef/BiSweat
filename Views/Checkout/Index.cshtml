@@ -1,0 +1,114 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Ödeme ve Teslimat";
+}
+
+<section class="bs-page-head">
+    <div class="bs-container bs-page-head__inner">
+        <div>
+            <h1 class="bs-heading">TESLİMAT BİLGİLERİ</h1>
+            <p class="bs-subhead">Teslimat bilgilerinizi tamamladıktan sonra bağımsız <strong>BiSweat Güvenli Ödeme Portalı</strong> ekranına yönlendirileceksiniz.</p>
+        </div>
+    </div>
+</section>
+
+<section class="bs-section bs-section--compact">
+    <div class="bs-container bs-checkout-grid">
+        <form asp-controller="Checkout" asp-action="Index" method="post" class="bs-form-card">
+            @Html.AntiForgeryToken()
+            <h2>Teslimat Bilgileri</h2>
+            @if (TempData["CheckoutInfo"] != null)
+            {
+                <div class="bs-alert bs-alert--warn">@TempData["CheckoutInfo"]</div>
+            }
+            <div asp-validation-summary="ModelOnly" class="bs-alert bs-alert--err"></div>
+
+            <div class="bs-form-grid">
+                <div class="bs-field bs-field--full">
+                    <label asp-for="CustomerName">Ad Soyad</label>
+                    <input asp-for="CustomerName" class="bs-input" placeholder="Örn: Caner Yıldız" />
+                    <span asp-validation-for="CustomerName" class="bs-val"></span>
+                </div>
+
+                <div class="bs-field">
+                    <label asp-for="CustomerEmail">E-posta</label>
+                    <input asp-for="CustomerEmail" class="bs-input" type="email" placeholder="ornek@eposta.com" />
+                    <span asp-validation-for="CustomerEmail" class="bs-val"></span>
+                </div>
+
+                <div class="bs-field">
+                    <label asp-for="CustomerPhone">Telefon</label>
+                    <input asp-for="CustomerPhone" class="bs-input" placeholder="05XX XXX XX XX" />
+                    <span asp-validation-for="CustomerPhone" class="bs-val"></span>
+                </div>
+
+                <div class="bs-field">
+                    <label asp-for="City">İl</label>
+                    <input asp-for="City" class="bs-input" placeholder="İstanbul" />
+                    <span asp-validation-for="City" class="bs-val"></span>
+                </div>
+
+                <div class="bs-field">
+                    <label asp-for="District">İlçe</label>
+                    <input asp-for="District" class="bs-input" placeholder="Kadıköy" />
+                    <span asp-validation-for="District" class="bs-val"></span>
+                </div>
+
+                <div class="bs-field bs-field--full">
+                    <label asp-for="ShippingAddress">Açık Teslimat Adresi</label>
+                    <textarea asp-for="ShippingAddress" rows="3" class="bs-input" placeholder="Mahalle, sokak, bina ve daire numarası..."></textarea>
+                    <span asp-validation-for="ShippingAddress" class="bs-val"></span>
+                </div>
+
+                <div class="bs-field bs-field--full">
+                    <label asp-for="Notes">Sipariş Notu (Opsiyonel)</label>
+                    <input asp-for="Notes" class="bs-input" placeholder="Kurye için özel not..." />
+                </div>
+            </div>
+
+            <div class="bs-payment-notice">
+                <strong>Güvenli Ödeme Adımı:</strong> Devam ettiğinizde site arayüzünden bağımsız <strong>BiSweat Güvenli Ödeme Portalı</strong> (256-Bit SSL / 3D Secure) açılacaktır.
+            </div>
+
+            <button type="submit" class="bs-btn bs-btn--accent bs-btn--lg bs-btn--full">
+                Güvenli Ödeme Portalına Geç (@Model.Cart.Total.ToString("N0") ₺) →
+            </button>
+        </form>
+
+        <aside class="bs-summary-box">
+            <h2>Sipariş İçeriği (@Model.Cart.TotalQuantity)</h2>
+            <div class="bs-checkout-items">
+                @foreach (var item in Model.Cart.Items)
+                {
+                    <div class="bs-checkout-item">
+                        <img src="@item.ImageUrl" alt="@item.ProductName" />
+                        <div>
+                            <strong>@item.ProductName</strong>
+                            <small>@item.SelectedSize · @item.Quantity adet</small>
+                        </div>
+                        <span class="bs-mono">@item.LineTotal.ToString("N0") ₺</span>
+                    </div>
+                }
+            </div>
+            <div class="bs-summary-row">
+                <span>Ara Toplam</span>
+                <span class="bs-mono">@Model.Cart.Subtotal.ToString("N0") ₺</span>
+            </div>
+            @if (Model.Cart.DiscountAmount > 0)
+            {
+                <div class="bs-summary-row text-ok">
+                    <span>İndirim (@Model.Cart.AppliedCouponCode)</span>
+                    <span class="bs-mono">-@Model.Cart.DiscountAmount.ToString("N0") ₺</span>
+                </div>
+            }
+            <div class="bs-summary-row">
+                <span>Kargo</span>
+                <span class="bs-mono">@(Model.Cart.ShippingCost == 0 ? "Ücretsiz" : $"{Model.Cart.ShippingCost:N0} ₺")</span>
+            </div>
+            <div class="bs-summary-row bs-summary-row--total">
+                <span>Toplam</span>
+                <strong class="bs-mono">@Model.Cart.Total.ToString("N0") ₺</strong>
+            </div>
+        </aside>
+    </div>
+</section>

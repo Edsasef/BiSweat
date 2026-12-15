@@ -1,0 +1,27 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+TestResults/
+publish/
+
+# Local SQLite database (auto-created & seeded on startup by DbInitializer)
+Data/*.db
+Data/*.db-shm
+Data/*.db-wal
+
+# User-generated custom studio snapshots
+wwwroot/images/custom/*
+!wwwroot/images/custom/.gitkeep
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

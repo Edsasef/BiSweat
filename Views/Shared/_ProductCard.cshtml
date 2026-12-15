@@ -1,0 +1,80 @@
+@model Product
+@inject WishlistService WishlistService
+@{
+    var isHeroCard = ViewData["HeroCard"] as bool? ?? false;
+    var wishIds = await WishlistService.GetWishlistedProductIdsAsync();
+    var isWished = wishIds.Contains(Model.Id);
+}
+<article class="bs-card @(isHeroCard ? "bs-card--lead" : "")">
+    <div class="bs-card__media">
+        <a asp-controller="Shop" asp-action="Details" asp-route-slug="@Model.Slug" class="bs-card__img-link">
+            <img src="@Model.ImageUrl" alt="@Model.Name — @Model.ColorName" loading="lazy" />
+        </a>
+
+        <form asp-controller="Wishlist" asp-action="Toggle" method="post" class="js-fav-form bs-card__fav">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="productId" value="@Model.Id" />
+            <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+            <button type="submit" class="bs-fav-btn @(isWished ? "is-wished" : "")" title="Favorilere ekle / çıkar" aria-label="Favori">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="@(isWished ? "currentColor" : "none")" stroke="currentColor" stroke-width="2.1"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            </button>
+        </form>
+
+        <div class="bs-card__badges">
+            @if (!string.IsNullOrWhiteSpace(Model.BadgeText))
+            {
+                <span class="bs-badge @(Model.BadgeText == "İndirim" || Model.BadgeText == "Sınırlı Seri" ? "bs-badge--accent" : "")">@Model.BadgeText</span>
+            }
+            @if (Model.HasDiscount)
+            {
+                <span class="bs-badge bs-badge--dark">-%@Model.DiscountPercent</span>
+            }
+        </div>
+
+        @if (Model.StockQuantity > 0)
+        {
+            <div class="bs-card__quickadd">
+                <span class="bs-card__quickadd-label">Hızlı Ekle</span>
+                <div class="bs-card__quick-sizes">
+                    @foreach (var sz in Model.SizeList)
+                    {
+                        <form asp-controller="Cart" asp-action="Add" method="post" class="js-quick-add-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@Model.Id" />
+                            <input type="hidden" name="size" value="@sz" />
+                            <input type="hidden" name="quantity" value="1" />
+                            <button type="submit" class="bs-quick-size-btn" title="@sz beden sepete ekle">@sz</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="bs-card__soldout">Tükendi</div>
+        }
+    </div>
+
+    <div class="bs-card__body">
+        <div class="bs-card__meta">
+            <span>@(Model.Category?.Name ?? "Sweatshirt")</span>
+            <span class="bs-mono">@Model.FabricWeightGsm GSM</span>
+        </div>
+        <h3 class="bs-card__title">
+            <a asp-controller="Shop" asp-action="Details" asp-route-slug="@Model.Slug">@Model.Name</a>
+        </h3>
+        <div class="bs-card__footer">
+            <div class="bs-card__color">
+                <span class="bs-swatch" style="background:@Model.ColorHex;"></span>
+                <span>@Model.ColorName · @Model.FitType</span>
+            </div>
+            <div class="bs-card__price bs-mono">
+                @if (Model.HasDiscount)
+                {
+                    <span class="bs-price-old">@Model.OriginalPrice!.Value.ToString("N0") ₺</span>
+                }
+                <span class="bs-price-now">@Model.Price.ToString("N0") ₺</span>
+            </div>
+        </div>
+    </div>
+</article>

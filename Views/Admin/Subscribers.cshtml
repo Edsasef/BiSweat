@@ -1,0 +1,74 @@
+@model List<NewsletterSubscriber>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Bülten & Stok Talepleri";
+    var stockAlerts = ViewBag.StockNotifications as List<StockNotification> ?? new();
+}
+
+<div class="adm-grid-2">
+<section class="adm-panel">
+    <div class="adm-panel__head">
+        <h2>BiSweat Hareket Kulübü Aboneleri</h2>
+        <span class="bs-mono">@Model.Count abone</span>
+    </div>
+
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th>E-posta Adresi</th>
+                    <th>Kayıt Tarihi</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var sub in Model)
+                {
+                    <tr>
+                        <td><strong>@sub.Email</strong></td>
+                        <td class="bs-mono">@sub.SubscribedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>
+                            <form asp-controller="Admin" asp-action="DeleteSubscriber" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@sub.Id" />
+                                <button type="submit" class="adm-link adm-link--danger">Kaldır</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="adm-panel">
+    <div class="adm-panel__head">
+        <h2>Stok Gelince Haber Ver Talepleri</h2>
+        <span class="bs-mono">@stockAlerts.Count talep</span>
+    </div>
+
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th>Ürün</th>
+                    <th>Beden</th>
+                    <th>E-posta</th>
+                    <th>Tarih</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in stockAlerts)
+                {
+                    <tr>
+                        <td><strong>@s.ProductName</strong></td>
+                        <td class="bs-mono">@s.PreferredSize</td>
+                        <td>@s.Email</td>
+                        <td class="bs-mono">@s.RequestedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+</div>

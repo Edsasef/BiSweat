@@ -1,0 +1,86 @@
+@model Order
+@{
+    Layout = null;
+    var trackingCode = $"BSWTR{Model.Id:D5}{Model.CreatedAt:MMdd}";
+    var qrSrc = $"https://api.qrserver.com/v1/create-qr-code/?size=130x130&data={Uri.EscapeDataString($"{trackingCode}|{Model.OrderNumber}|{Model.City}")}";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kargo Etiketi — @Model.OrderNumber — BiSweat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #ECEBE6; color: #111315; font-family: 'Plus Jakarta Sans', sans-serif; padding: 24px 16px; }
+        .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+        .bar { max-width: 520px; margin: 0 auto 14px; display: flex; justify-content: space-between; gap: 10px; }
+        .btn { padding: 9px 16px; border-radius: 999px; border: 1px solid #111315; background: #111315; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; text-decoration: none; }
+        .btn--ghost { background: #fff; color: #111315; }
+        .label { max-width: 520px; margin: 0 auto; background: #fff; border: 2.5px solid #111315; border-radius: 12px; overflow: hidden; }
+        .top { background: #111315; color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .brand { font-family: 'Barlow Condensed', sans-serif; font-size: 30px; font-weight: 800; line-height: 1; }
+        .brand span { color: #E8451E; }
+        .tag { border: 1px solid rgba(255,255,255,0.35); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+        .sec { padding: 16px 20px; border-bottom: 2px solid #111315; }
+        .sec--flex { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+        .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #575C65; font-weight: 700; margin-bottom: 4px; }
+        .big { font-size: 20px; font-weight: 800; }
+        .city { font-family: 'Barlow Condensed', sans-serif; font-size: 34px; font-weight: 800; line-height: 1; margin-top: 6px; }
+        .barcode { height: 54px; margin: 10px 0 6px; background: repeating-linear-gradient(90deg,#111315 0 3px,#fff 3px 5px,#111315 5px 6px,#fff 6px 10px,#111315 10px 14px,#fff 14px 16px,#111315 16px 18px,#fff 18px 22px); }
+        .items { font-size: 12.5px; line-height: 1.6; }
+        .qr { width: 110px; height: 110px; border: 1px solid #CECBC0; padding: 4px; border-radius: 8px; flex-shrink: 0; }
+        @@media print {
+            body { background: #fff; padding: 0; }
+            .bar { display: none; }
+            .label { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bar">
+        <a href="/Admin/OrderDetail/@Model.Id" class="btn btn--ghost">← Sipariş Detayı</a>
+        <button type="button" class="btn" onclick="window.print()">Kargo Etiketini Yazdır</button>
+    </div>
+
+    <article class="label">
+        <div class="top">
+            <div class="brand">Bi<span>Sweat</span> EXPRESS</div>
+            <span class="tag mono">ÖNCELİKLİ GÖNDERİ</span>
+        </div>
+
+        <div class="sec sec--flex">
+            <div>
+                <div class="k">ALICI</div>
+                <div class="big">@Model.CustomerName</div>
+                <div style="font-size:13.5px; margin-top:4px;">@Model.ShippingAddress</div>
+                <div class="mono" style="font-size:13px; margin-top:4px;">TEL: @Model.CustomerPhone</div>
+                <div class="city">@Model.District.ToUpperInvariant() / @Model.City.ToUpperInvariant()</div>
+            </div>
+            <img src="@qrSrc" alt="Kargo QR" class="qr" />
+        </div>
+
+        <div class="sec">
+            <div class="k">GÖNDERİCİ</div>
+            <div style="font-size:13px;"><strong>BiSweat Spor Giyim Stüdyosu</strong> · Moda Cad. No:84, Kadıköy / İstanbul</div>
+        </div>
+
+        <div class="sec">
+            <div class="k">PAKET İÇERİĞİ (@Model.Items.Sum(i => i.Quantity) PARÇA)</div>
+            <div class="items">
+                @foreach (var item in Model.Items)
+                {
+                    <div>• <strong>@item.Quantity×</strong> @item.ProductName (Beden: <span class="mono">@item.SelectedSize</span>)</div>
+                }
+            </div>
+        </div>
+
+        <div style="padding:16px 20px; text-align:center;">
+            <div class="k">SİPARİŞ &amp; TAKİP BARKODU</div>
+            <div class="barcode" aria-hidden="true"></div>
+            <div class="mono" style="font-size:15px; font-weight:700; letter-spacing:0.14em;">@trackingCode · @Model.OrderNumber</div>
+        </div>
+    </article>
+</body>
+</html>

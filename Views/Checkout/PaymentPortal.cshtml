@@ -1,0 +1,310 @@
+@model PaymentPortalViewModel
+@{
+    Layout = null;
+    var total = Model.Cart.Total;
+    var inst3 = Math.Round(total / 3m, 2);
+    var inst6 = Math.Round(total / 6m, 2);
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BiSweat Güvenli Ödeme Portalı</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/payment-portal.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="pay-header">
+        <div class="pay-wrap pay-header__inner">
+            <div class="pay-brand">
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect x="1.5" y="1.5" width="33" height="33" rx="8" fill="#1E293B" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" />
+                    <path d="M10 9.5H19.8C23.2 9.5 25.4 11.2 25.4 14.1C25.4 16 24.3 17.3 22.5 17.9C24.8 18.4 26.2 20 26.2 22.3C26.2 25.5 23.7 27.2 20 27.2H10V9.5ZM14.4 16.5H19.1C20.4 16.5 21.1 15.8 21.1 14.8C21.1 13.7 20.4 13.1 19.1 13.1H14.4V16.5ZM14.4 23.6H19.6C21 23.6 21.8 22.9 21.8 21.7C21.8 20.6 21 19.9 19.6 19.9H14.4V23.6Z" fill="#FFFFFF" />
+                    <path d="M26.5 9.5L29.5 9.5L27.2 14.2L24.2 14.2L26.5 9.5Z" fill="#E8451E" />
+                </svg>
+                <div class="pay-brand__title">
+                    <strong>BiSweat Güvenli Ödeme Portalı</strong>
+                    <span>Bağımsız Sanal POS &amp; 3D Secure Doğrulama Noktası</span>
+                </div>
+            </div>
+
+            <div class="pay-header__meta">
+                <span class="pay-ssl-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    256-Bit SSL Şifreli
+                </span>
+                <span class="pay-timer mono" title="Oturum süresi">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span id="pay-countdown">09:59</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="pay-main">
+        <div class="pay-wrap pay-grid">
+            <section class="pay-card">
+                <div class="pay-card__head">
+                    <h1>Kart Bilgileri ile Ödeme</h1>
+                    <span class="mono" style="font-size:12px; color:#526074;">@Model.TransactionId</span>
+                </div>
+
+                <div class="pay-vcard" aria-hidden="true">
+                    <div class="pay-vcard__top">
+                        <div class="pay-vcard__chip"></div>
+                        <span class="pay-vcard__brand" id="vcard-brand">CARD</span>
+                    </div>
+                    <div class="pay-vcard__number mono" id="vcard-number">•••• •••• •••• ••••</div>
+                    <div class="pay-vcard__bottom">
+                        <div>
+                            <small>Kart Sahibi</small>
+                            <strong id="vcard-holder">@(string.IsNullOrWhiteSpace(Model.CardHolderName) ? "AD SOYAD" : Model.CardHolderName)</strong>
+                        </div>
+                        <div>
+                            <small>Son Kullanma</small>
+                            <strong class="mono" id="vcard-expiry">AA/YY</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pay-testbar">
+                    <span>Hızlı test için örnek kart doldur:</span>
+                    <div class="pay-testbar__btns">
+                        <button type="button" class="pay-chip-btn" onclick="fillTestCard('4543 6012 3456 7890','08/29','412')">Visa Test</button>
+                        <button type="button" class="pay-chip-btn" onclick="fillTestCard('5406 6712 8899 4410','11/28','738')">Mastercard Test</button>
+                        <button type="button" class="pay-chip-btn" onclick="fillTestCard('9792 0014 5521 3309','05/30','295')">Troy Test</button>
+                    </div>
+                </div>
+
+                <form asp-controller="Checkout" asp-action="CompletePayment" method="post" id="portal-payment-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="TransactionId" />
+
+                    <div asp-validation-summary="ModelOnly" class="pay-alert-err"></div>
+
+                    <div class="pay-form-grid">
+                        <div class="pay-field pay-field--full">
+                            <label asp-for="CardHolderName">Kart Üzerindeki Ad Soyad</label>
+                            <input asp-for="CardHolderName" id="inp-holder" class="pay-input" placeholder="AD SOYAD" autocomplete="cc-name" required />
+                            <span asp-validation-for="CardHolderName" class="pay-val"></span>
+                        </div>
+
+                        <div class="pay-field pay-field--full">
+                            <label asp-for="CardNumber">Kart Numarası</label>
+                            <input asp-for="CardNumber" id="inp-number" class="pay-input mono" placeholder="0000 0000 0000 0000" maxlength="19" inputmode="numeric" autocomplete="cc-number" required />
+                            <span asp-validation-for="CardNumber" class="pay-val"></span>
+                        </div>
+
+                        <div class="pay-field">
+                            <label asp-for="ExpiryDate">Son Kullanma Tarihi (AA/YY)</label>
+                            <input asp-for="ExpiryDate" id="inp-expiry" class="pay-input mono" placeholder="08/29" maxlength="5" inputmode="numeric" autocomplete="cc-exp" required />
+                            <span asp-validation-for="ExpiryDate" class="pay-val"></span>
+                        </div>
+
+                        <div class="pay-field">
+                            <label asp-for="Cvv">Güvenlik Kodu (CVV)</label>
+                            <input asp-for="Cvv" id="inp-cvv" class="pay-input mono" placeholder="123" maxlength="4" inputmode="numeric" autocomplete="cc-csc" required />
+                            <span asp-validation-for="Cvv" class="pay-val"></span>
+                        </div>
+                    </div>
+
+                    <div class="pay-installments">
+                        <div class="pay-installments__title">Taksit Seçenekleri</div>
+                        <div class="pay-inst-grid">
+                            <label class="pay-inst-opt">
+                                <input type="radio" asp-for="Installments" value="1" checked="@(Model.Installments == 1)" />
+                                <div>
+                                    <strong>Tek Çekim</strong>
+                                    <span class="mono">@total.ToString("N0") ₺</span>
+                                </div>
+                            </label>
+                            <label class="pay-inst-opt">
+                                <input type="radio" asp-for="Installments" value="3" checked="@(Model.Installments == 3)" />
+                                <div>
+                                    <strong>3 Taksit</strong>
+                                    <span class="mono">3 × @inst3.ToString("N2") ₺</span>
+                                </div>
+                            </label>
+                            <label class="pay-inst-opt">
+                                <input type="radio" asp-for="Installments" value="6" checked="@(Model.Installments == 6)" />
+                                <div>
+                                    <strong>6 Taksit</strong>
+                                    <span class="mono">6 × @inst6.ToString("N2") ₺</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pay-3ds-note">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                        <span>Sonraki adımda <strong>Tosun Bank Mobil Onay (QR / 3D Secure)</strong> ekranı açılır; telefondan veya yan sekmeden tek dokunuşla onaylayabilirsiniz.</span>
+                    </div>
+
+                    <button type="submit" class="pay-submit-btn" id="pay-submit-btn">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Tosun Bank Mobil Onayına Gönder (@total.ToString("N0") ₺)</span>
+                    </button>
+                </form>
+
+                <form asp-controller="Checkout" asp-action="CancelPayment" method="post" class="pay-cancel-form">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="pay-cancel-link">← İşlemi İptal Et ve BiSweat Mağazasına Dön</button>
+                </form>
+            </section>
+
+            <aside class="pay-card">
+                <div class="pay-card__head">
+                    <h2>İşlem Özeti</h2>
+                    <span class="mono" style="font-size:12px; color:#0E875C; font-weight:700;">DOĞRULANDI</span>
+                </div>
+
+                <div class="pay-merchant">
+                    <div><span>Üye İşyeri</span><strong>BiSweat Sportswear Studio</strong></div>
+                    <div><span>Alıcı</span><strong>@Model.Delivery.CustomerName</strong></div>
+                    <div><span>Teslimat</span><strong>@Model.Delivery.District / @Model.Delivery.City</strong></div>
+                    <div><span>İşlem Kodu</span><strong class="mono">@Model.TransactionId</strong></div>
+                </div>
+
+                <div class="pay-items">
+                    @foreach (var item in Model.Cart.Items)
+                    {
+                        <div class="pay-item">
+                            <img src="@item.ImageUrl" alt="@item.ProductName" />
+                            <div>
+                                <strong>@item.ProductName</strong>
+                                <small>Beden: @item.SelectedSize · @item.Quantity adet</small>
+                            </div>
+                            <span class="mono">@item.LineTotal.ToString("N0") ₺</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="pay-row">
+                    <span>Ara Toplam</span>
+                    <span class="mono">@Model.Cart.Subtotal.ToString("N0") ₺</span>
+                </div>
+                @if (Model.Cart.DiscountAmount > 0)
+                {
+                    <div class="pay-row" style="color:#0E875C;">
+                        <span>Kupon İndirimi (@Model.Cart.AppliedCouponCode)</span>
+                        <span class="mono">-@Model.Cart.DiscountAmount.ToString("N0") ₺</span>
+                    </div>
+                }
+                <div class="pay-row">
+                    <span>Kargo</span>
+                    <span class="mono">@(Model.Cart.ShippingCost == 0 ? "Ücretsiz" : $"{Model.Cart.ShippingCost:N0} ₺")</span>
+                </div>
+                <div class="pay-row pay-row--total">
+                    <span>Ödenecek Tutar</span>
+                    <span class="mono">@total.ToString("N0") ₺</span>
+                </div>
+
+                <div class="pay-schemes" aria-label="Desteklenen kart kuruluşları">
+                    <span class="pay-scheme-badge" title="Visa">
+                        <svg width="38" height="14" viewBox="0 0 64 22" fill="none"><path d="M26.2 3.2L22.5 18.8H18.1L21.8 3.2H26.2ZM44.7 13.3L47 6.9L48.3 13.3H44.7ZM49.6 18.8H53.6L50.1 3.2H46.4C45.5 3.2 44.8 3.7 44.5 4.5L38.1 18.8H42.7L43.6 16.3H49.2L49.6 18.8ZM38.3 13.7C38.3 9.6 32.6 9.4 32.6 7.5C32.6 6.9 33.2 6.3 34.4 6.2C35.1 6.1 36.8 6.1 38.8 7L39.6 3.5C38.5 3.1 37.1 2.7 35.4 2.7C31 2.7 28 5 28 8.3C28 10.7 30.2 12.1 31.9 12.9C33.6 13.7 34.2 14.3 34.2 15C34.2 16.2 32.8 16.7 31.5 16.7C29.3 16.7 28 16.1 26.9 15.6L26.1 19.2C27.2 19.7 29.2 20.1 31.2 20.1C35.9 20.1 38.3 17.8 38.3 13.7ZM18.9 3.2L11.8 18.8H7.2L3.7 6.4C3.5 5.6 3.3 5.3 2.7 4.9C1.7 4.4 0.1 3.9 0 3.9L0.1 3.2H7.5C8.5 3.2 9.3 3.8 9.5 4.9L11.3 14.4L14.5 3.2H18.9Z" fill="#FFFFFF"/><path d="M8.1 3.2H0.7L0.6 3.9C2.5 4.4 4.1 5.1 5.1 6.1L7.2 4.1C7.5 3.6 7.8 3.3 8.1 3.2Z" fill="#F7B600"/></svg>
+                    </span>
+                    <span class="pay-scheme-badge" title="Mastercard">
+                        <svg width="30" height="18" viewBox="0 0 38 24" fill="none"><circle cx="14" cy="12" r="8.5" fill="#EB001B"/><circle cx="24" cy="12" r="8.5" fill="#F79E1B"/><path d="M19 5.3C20.9 6.8 22.1 9.3 22.1 12C22.1 14.7 20.9 17.2 19 18.7C17.1 17.2 15.9 14.7 15.9 12C15.9 9.3 17.1 6.8 19 5.3Z" fill="#FF5F00"/></svg>
+                    </span>
+                    <span class="pay-scheme-badge" title="Troy">
+                        <svg width="38" height="14" viewBox="0 0 64 24" fill="none"><path d="M6 7.5H13.5V10.1H10.7V17.5H7.7V10.1H6V7.5Z" fill="#FFFFFF"/><path d="M15.6 10.2H18.4V11.6C19 10.5 20.1 10 21.5 10V12.8C20 12.8 18.6 13.5 18.6 15.3V17.5H15.6V10.2Z" fill="#FFFFFF"/><path d="M27.6 10C30.4 10 32.4 11.7 32.4 13.9C32.4 16.1 30.4 17.8 27.6 17.8C24.8 17.8 22.8 16.1 22.8 13.9C22.8 11.7 24.8 10 27.6 10ZM27.6 12.4C26.4 12.4 25.6 13 25.6 13.9C25.6 14.8 26.4 15.4 27.6 15.4C28.8 15.4 29.6 14.8 29.6 13.9C29.6 13 28.8 12.4 27.6 12.4Z" fill="#00B5E2"/><path d="M33.2 10.2H36.3L38.3 14.7L40.3 10.2H43.3L38.4 20.5H35.4L36.8 17.4L33.2 10.2Z" fill="#FFFFFF"/><path d="M47 6.5L56.5 12L47 17.5V14L50.8 12L47 10V6.5Z" fill="#00B5E2"/></svg>
+                    </span>
+                    <span class="mono" style="font-size:11px; color:#526074; font-weight:700;">PCI-DSS · 3DS 2.2</span>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <div class="pay-overlay" id="pay-overlay" hidden>
+        <div class="pay-overlay__box">
+            <div class="pay-spinner"></div>
+            <h3>Tosun Bank'a Bağlanılıyor</h3>
+            <p>Mobil onay isteği ve QR kodunuz oluşturuluyor...</p>
+        </div>
+    </div>
+
+    <footer class="pay-footer">
+        <div class="pay-wrap pay-footer__inner">
+            <span>BiSweat Güvenli Ödeme Portalı — Mağaza arayüzünden bağımsız korumalı ödeme oturumu.</span>
+            <span class="mono">TLS 1.3 · 256-Bit SSL</span>
+        </div>
+    </footer>
+
+    <script>
+        const inpHolder = document.getElementById('inp-holder');
+        const inpNumber = document.getElementById('inp-number');
+        const inpExpiry = document.getElementById('inp-expiry');
+        const inpCvv = document.getElementById('inp-cvv');
+        const vHolder = document.getElementById('vcard-holder');
+        const vNumber = document.getElementById('vcard-number');
+        const vExpiry = document.getElementById('vcard-expiry');
+        const vBrand = document.getElementById('vcard-brand');
+
+        function detectBrand(digits) {
+            if (digits.startsWith('4')) return 'VISA';
+            if (digits.startsWith('9792')) return 'TROY';
+            if (/^(5[1-5]|2[2-7])/.test(digits)) return 'MASTERCARD';
+            if (/^3[47]/.test(digits)) return 'AMEX';
+            return 'CARD';
+        }
+
+        function syncCardPreview() {
+            const digits = (inpNumber.value || '').replace(/\D/g, '').slice(0, 16);
+            const grouped = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+            inpNumber.value = grouped;
+            vNumber.textContent = grouped || '•••• •••• •••• ••••';
+            vBrand.textContent = detectBrand(digits);
+            vHolder.textContent = (inpHolder.value || 'AD SOYAD').toUpperCase();
+            vExpiry.textContent = inpExpiry.value || 'AA/YY';
+        }
+
+        inpHolder.addEventListener('input', syncCardPreview);
+        inpNumber.addEventListener('input', syncCardPreview);
+        inpExpiry.addEventListener('input', () => {
+            let v = inpExpiry.value.replace(/\D/g, '').slice(0, 4);
+            if (v.length >= 3) v = v.slice(0, 2) + '/' + v.slice(2);
+            inpExpiry.value = v;
+            syncCardPreview();
+        });
+        inpCvv.addEventListener('input', () => {
+            inpCvv.value = inpCvv.value.replace(/\D/g, '').slice(0, 4);
+        });
+
+        function fillTestCard(num, exp, cvv) {
+            inpNumber.value = num;
+            inpExpiry.value = exp;
+            inpCvv.value = cvv;
+            syncCardPreview();
+        }
+
+        // Countdown timer
+        let remaining = 599;
+        const timerEl = document.getElementById('pay-countdown');
+        setInterval(() => {
+            if (remaining <= 0) return;
+            remaining--;
+            const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+            const s = String(remaining % 60).padStart(2, '0');
+            timerEl.textContent = `${m}:${s}`;
+        }, 1000);
+
+        // Smooth 3D Secure verification step before submit
+        const form = document.getElementById('portal-payment-form');
+        const overlay = document.getElementById('pay-overlay');
+        let submitted = false;
+        form.addEventListener('submit', (e) => {
+            if (submitted) return;
+            if (!form.checkValidity()) return;
+            e.preventDefault();
+            submitted = true;
+            overlay.removeAttribute('hidden');
+            setTimeout(() => form.submit(), 450);
+        });
+
+        syncCardPreview();
+    </script>
+</body>
+</html>

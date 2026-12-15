@@ -1,0 +1,81 @@
+@model SiteSettings
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Mağaza & Kampanya Ayarları";
+    var localTarget = Model.DropTargetDateUtc.ToLocalTime().ToString("yyyy-MM-ddTHH:mm");
+}
+
+<form asp-controller="Admin" asp-action="Settings" method="post" class="adm-grid-2">
+    @Html.AntiForgeryToken()
+
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Üst Duyuru Barı &amp; Kargo Politikası</h2>
+            <span class="adm-muted">Sitede anında güncellenir</span>
+        </div>
+
+        <div class="adm-form">
+            <div class="bs-field">
+                <label asp-for="AnnouncementText">Üst Bar Ana Duyuru Metni</label>
+                <input asp-for="AnnouncementText" class="bs-input" required />
+                <span asp-validation-for="AnnouncementText" class="bs-val"></span>
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="AnnouncementSubtext">Üst Bar İkincil Slogan</label>
+                <input asp-for="AnnouncementSubtext" class="bs-input" />
+            </div>
+
+            <div class="bs-form-grid" style="margin-bottom:0;">
+                <div class="bs-field">
+                    <label asp-for="FreeShippingThreshold">Ücretsiz Kargo Alt Limiti (₺)</label>
+                    <input asp-for="FreeShippingThreshold" type="number" step="10" min="0" class="bs-input bs-mono" required />
+                    <small class="adm-muted">Sepet bu tutarı aştığında kargo 0 ₺ olur.</small>
+                </div>
+
+                <div class="bs-field">
+                    <label asp-for="StandardShippingFee">Standart Kargo Ücreti (₺)</label>
+                    <input asp-for="StandardShippingFee" type="number" step="1" min="0" class="bs-input bs-mono" required />
+                    <small class="adm-muted">Limit altı siparişlere eklenen ücret.</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Sınırlı Seri (Drop) Geri Sayım Bandı</h2>
+            <span class="bs-status-pill @(Model.DropBannerEnabled ? "bs-status--aktif" : "bs-status--pasif")">
+                @(Model.DropBannerEnabled ? "Yayında" : "Gizli")
+            </span>
+        </div>
+
+        <div class="adm-form">
+            <label class="adm-toggle-check">
+                <input asp-for="DropBannerEnabled" type="checkbox" />
+                <span>Ana sayfada canlı Drop geri sayım bandını göster</span>
+            </label>
+
+            <div class="bs-field">
+                <label asp-for="DropTitle">Drop Başlığı</label>
+                <input asp-for="DropTitle" class="bs-input" placeholder="BiSweat × Beşiktaş 1903 Sınırlı Seri Drop" />
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="DropSubtitle">Drop Alt Açıklaması</label>
+                <textarea asp-for="DropSubtitle" rows="2" class="bs-input"></textarea>
+            </div>
+
+            <div class="bs-field">
+                <label for="dropDateLocal">Geri Sayım Bitiş Tarihi &amp; Saati</label>
+                <input type="datetime-local" id="dropDateLocal" name="dropDateLocal" value="@localTarget" class="bs-input bs-mono" />
+            </div>
+
+            <div class="adm-form-actions" style="margin-top:6px;">
+                <button type="submit" class="bs-btn bs-btn--accent bs-btn--lg">Ayarları Kaydet ve Yayınla</button>
+                <a asp-controller="Home" asp-action="Index" target="_blank" class="bs-btn bs-btn--outline">Mağazada Gör ↗</a>
+            </div>
+            <small class="adm-muted">Son güncelleme: @Model.UpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+        </div>
+    </section>
+</form>

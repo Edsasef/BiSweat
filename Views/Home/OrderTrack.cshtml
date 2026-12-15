@@ -1,0 +1,81 @@
+@model Order?
+@{
+    ViewData["Title"] = "Sipariş Takip";
+}
+
+<section class="bs-page-head">
+    <div class="bs-container bs-page-head__inner">
+        <div>
+            <h1 class="bs-heading">SİPARİŞ TAKİP</h1>
+            <p class="bs-subhead">Sipariş numaranızı girerek hazırlık ve kargo durumunu anlık görüntüleyin. Örnek: <code class="bs-mono">BSW-2026-1042</code></p>
+        </div>
+    </div>
+</section>
+
+<section class="bs-section bs-section--compact">
+    <div class="bs-container bs-narrow">
+        <form asp-controller="Home" asp-action="OrderTrack" method="get" class="bs-track-form">
+            <input type="text" name="orderNumber" value="@ViewBag.SearchedNumber" class="bs-input" placeholder="Sipariş numarası (örn: BSW-2026-1042)" required />
+            <button type="submit" class="bs-btn bs-btn--accent">Sorgula</button>
+        </form>
+
+        @if (TempData["OrderTrackSuccess"] != null)
+        {
+            <div class="bs-alert bs-alert--ok">@TempData["OrderTrackSuccess"]</div>
+        }
+        @if (TempData["OrderTrackError"] != null)
+        {
+            <div class="bs-alert bs-alert--err">@TempData["OrderTrackError"]</div>
+        }
+        @if (ViewBag.NotFoundMessage != null)
+        {
+            <div class="bs-alert bs-alert--err">@ViewBag.NotFoundMessage</div>
+        }
+
+        @if (Model != null)
+        {
+            <div class="bs-track-result">
+                <div class="bs-track-result__head">
+                    <div>
+                        <small>Sipariş Kodu</small>
+                        <h2 class="bs-mono">@Model.OrderNumber</h2>
+                    </div>
+                    <span class="bs-status-pill bs-status--@Model.Status.ToLowerInvariant().Replace(" ", "-")">@Model.Status</span>
+                </div>
+
+                <div class="bs-track-grid">
+                    <div><small>Alıcı</small><strong>@Model.CustomerName</strong></div>
+                    <div><small>Teslimat</small><strong>@Model.District / @Model.City</strong></div>
+                    <div><small>Tarih</small><strong class="bs-mono">@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</strong></div>
+                    <div><small>Toplam</small><strong class="bs-mono">@Model.TotalAmount.ToString("N0") ₺</strong></div>
+                </div>
+
+                <div class="bs-confirm-items">
+                    @foreach (var item in Model.Items)
+                    {
+                        <div class="bs-checkout-item">
+                            <img src="@item.ProductImageUrl" alt="@item.ProductName" />
+                            <div>
+                                <strong>@item.ProductName</strong>
+                                <small>Beden: @item.SelectedSize · Adet: @item.Quantity</small>
+                            </div>
+                            <span class="bs-mono">@item.LineTotal.ToString("N0") ₺</span>
+                        </div>
+                    }
+                </div>
+
+                @if (Model.Status is "Beklemede" or "Hazırlanıyor")
+                {
+                    <div class="bs-track-cancel">
+                        <span>Siparişiniz henüz kargoya verilmediği için iptal edebilirsiniz.</span>
+                        <form asp-controller="Home" asp-action="CancelOrder" method="post" class="js-cancel-order-form" data-order-number="@Model.OrderNumber">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderNumber" value="@Model.OrderNumber" />
+                            <button type="submit" class="bs-btn bs-btn--danger bs-btn--sm">Siparişi İptal Et</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

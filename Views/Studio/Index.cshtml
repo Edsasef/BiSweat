@@ -1,0 +1,513 @@
+@{
+    ViewData["Title"] = "BiSweat Custom Studio — Kendi Sweatshirt'ünü Tasarla";
+}
+
+<section class="bs-page-head">
+    <div class="bs-container bs-page-head__inner">
+        <div>
+            <h1 class="bs-heading">BiSweat CUSTOM STUDIO</h1>
+            <p class="bs-subhead">Model, 440 GSM kumaş rengi, omuz şeridi, göğüs/sırt baskısı ve kendi logonuzla özgün BiSweat sweatshirtünüzü canlı tasarlayıp hemen sipariş verin.</p>
+        </div>
+        <div class="bs-page-head__count">
+            <span class="bs-badge bs-badge--accent">ÖZEL ÜRETİM · 440 GSM</span>
+        </div>
+    </div>
+</section>
+
+<section class="bs-section bs-section--compact">
+    <div class="bs-container bs-studio-grid">
+        <div class="bs-studio-stage">
+            <div class="bs-studio-stage__top">
+                <div class="bs-studio-tabs">
+                    <button type="button" class="is-active" id="view-front-btn" onclick="setStudioView('front')">Ön Yüz</button>
+                    <button type="button" id="view-back-btn" onclick="setStudioView('back')">Sırt Yüzü</button>
+                </div>
+                <button type="button" class="bs-btn bs-btn--outline bs-btn--sm" onclick="downloadDesignPng()">PNG İndir</button>
+            </div>
+
+            <div class="bs-studio-canvas-wrap">
+                <canvas id="studio-canvas" width="900" height="1060"></canvas>
+            </div>
+
+            <div class="bs-studio-stage__foot">
+                <span id="studio-live-summary">Kapüşonlu Hoodie · Karbon Siyah · Oversize</span>
+                <strong class="bs-mono" id="studio-live-price">2.290 ₺</strong>
+            </div>
+        </div>
+
+        <form asp-controller="Studio" asp-action="AddToCart" method="post" id="studio-form" class="bs-studio-panel">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="modelType" id="f-modelType" value="hoodie" />
+            <input type="hidden" name="colorName" id="f-colorName" value="Karbon Siyah" />
+            <input type="hidden" name="stripeName" id="f-stripeName" value="Kinetik Turuncu" />
+            <input type="hidden" name="previewDataUrl" id="f-previewDataUrl" />
+
+            <div class="bs-studio-group">
+                <span class="bs-filter-label">1. Sweatshirt Modeli</span>
+                <div class="bs-studio-models">
+                    <button type="button" class="bs-studio-opt is-active" onclick="selectModel('hoodie', 2290, this)">
+                        <strong>Kapüşonlu Hoodie</strong>
+                        <span class="bs-mono">2.290 ₺</span>
+                    </button>
+                    <button type="button" class="bs-studio-opt" onclick="selectModel('crewneck', 1990, this)">
+                        <strong>Crewneck</strong>
+                        <span class="bs-mono">1.990 ₺</span>
+                    </button>
+                    <button type="button" class="bs-studio-opt" onclick="selectModel('halfzip', 2190, this)">
+                        <strong>Half-Zip</strong>
+                        <span class="bs-mono">2.190 ₺</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bs-studio-group">
+                <span class="bs-filter-label">2. Kumaş Rengi (440 GSM)</span>
+                <div class="bs-studio-swatches">
+                    <button type="button" class="bs-studio-swatch is-active" style="--sw:#181A1E;" title="Karbon Siyah" onclick="selectFabric('#181A1E','Karbon Siyah',this)"></button>
+                    <button type="button" class="bs-studio-swatch" style="--sw:#ECEAE4;" title="Kırık Beyaz" onclick="selectFabric('#ECEAE4','Kırık Beyaz',this)"></button>
+                    <button type="button" class="bs-studio-swatch" style="--sw:#3E4C3A;" title="Yosun Haki" onclick="selectFabric('#3E4C3A','Yosun Haki',this)"></button>
+                    <button type="button" class="bs-studio-swatch" style="--sw:#1E2A3D;" title="Gece Lacivert" onclick="selectFabric('#1E2A3D','Gece Lacivert',this)"></button>
+                    <button type="button" class="bs-studio-swatch" style="--sw:#D94E28;" title="Kinetik Turuncu" onclick="selectFabric('#D94E28','Kinetik Turuncu',this)"></button>
+                    <button type="button" class="bs-studio-swatch" style="--sw:#375174;" title="Kobalt Mavi" onclick="selectFabric('#375174','Kobalt Mavi',this)"></button>
+                    <button type="button" class="bs-studio-swatch" style="--sw:#CFC3B1;" title="Taş Beji" onclick="selectFabric('#CFC3B1','Taş Beji',this)"></button>
+                    <button type="button" class="bs-studio-swatch" style="--sw:#9EA3A9;" title="Gri Melanj" onclick="selectFabric('#9EA3A9','Gri Melanj',this)"></button>
+                </div>
+            </div>
+
+            <div class="bs-studio-group">
+                <span class="bs-filter-label">3. Omuz &amp; Kol Atletik Şerit</span>
+                <div class="bs-studio-pills">
+                    <button type="button" class="bs-studio-pill" onclick="selectStripe('none','Yok',this)">Şeritsiz</button>
+                    <button type="button" class="bs-studio-pill" onclick="selectStripe('#FFFFFF','Beyaz',this)">Beyaz</button>
+                    <button type="button" class="bs-studio-pill" onclick="selectStripe('#141619','Siyah',this)">Siyah</button>
+                    <button type="button" class="bs-studio-pill is-active" onclick="selectStripe('#E8451E','Kinetik Turuncu',this)">Turuncu</button>
+                    <button type="button" class="bs-studio-pill" onclick="selectStripe('#E2A83B','Altın',this)">Altın</button>
+                </div>
+            </div>
+
+            <div class="bs-studio-group">
+                <span class="bs-filter-label">4. Baskı &amp; Nakış Tasarımı</span>
+                <div class="bs-form-grid" style="margin-bottom:0;">
+                    <div class="bs-field">
+                        <label for="inp-chest">Göğüs Yazısı (Ön)</label>
+                        <input id="inp-chest" name="chestText" value="BiSweat" maxlength="16" class="bs-input" oninput="drawStudio()" />
+                    </div>
+                    <div class="bs-field">
+                        <label for="inp-print-color">Baskı Rengi</label>
+                        <select id="inp-print-color" class="bs-select" onchange="drawStudio()">
+                            <option value="#FFFFFF" selected>Beyaz</option>
+                            <option value="#141619">Mat Siyah</option>
+                            <option value="#E8451E">Kinetik Turuncu</option>
+                            <option value="#E2A83B">Altın</option>
+                        </select>
+                    </div>
+                    <div class="bs-field">
+                        <label for="inp-back-text">Sırt Başlığı (Sırt)</label>
+                        <input id="inp-back-text" name="backText" value="RUN CLUB" maxlength="16" class="bs-input" oninput="setStudioView('back'); drawStudio()" />
+                    </div>
+                    <div class="bs-field">
+                        <label for="inp-back-num">Sırt Numarası</label>
+                        <input id="inp-back-num" name="backNumber" value="07" maxlength="4" class="bs-input bs-mono" oninput="setStudioView('back'); drawStudio()" />
+                    </div>
+                    <div class="bs-field bs-field--full">
+                        <label for="inp-logo-file">Kendi Logonuzu / Görselinizi Yükleyin (Opsiyonel)</label>
+                        <div class="bs-studio-upload-row">
+                            <input type="file" id="inp-logo-file" accept="image/*" class="bs-input" onchange="handleLogoUpload(this)" />
+                            <button type="button" class="bs-btn bs-btn--outline bs-btn--sm" onclick="clearCustomLogo()">Temizle</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bs-studio-group">
+                <span class="bs-filter-label">5. Kalıp &amp; Beden</span>
+                <div class="bs-form-grid" style="margin-bottom:0;">
+                    <div class="bs-field">
+                        <label for="f-fitType">Kalıp</label>
+                        <select name="fitType" id="f-fitType" class="bs-select" onchange="updateSummary()">
+                            <option value="Oversize" selected>Oversize</option>
+                            <option value="Regular">Regular</option>
+                            <option value="Athletic Fit">Athletic Fit</option>
+                        </select>
+                    </div>
+                    <div class="bs-field">
+                        <label for="f-size">Beden</label>
+                        <select name="size" id="f-size" class="bs-select">
+                            <option value="XS">XS</option>
+                            <option value="S">S</option>
+                            <option value="M">M</option>
+                            <option value="L" selected>L</option>
+                            <option value="XL">XL</option>
+                            <option value="XXL">XXL</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="bs-btn bs-btn--accent bs-btn--lg bs-btn--full">
+                Özel Tasarımımı Sepete Ekle (<span id="studio-btn-price">2.290</span> ₺)
+            </button>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        const state = {
+            view: 'front',
+            model: 'hoodie',
+            modelName: 'Kapüşonlu Hoodie',
+            price: 2290,
+            fabric: '#181A1E',
+            fabricName: 'Karbon Siyah',
+            stripe: '#E8451E',
+            stripeName: 'Kinetik Turuncu',
+            customLogo: null
+        };
+
+        const canvas = document.getElementById('studio-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function shadeHex(hex, percent) {
+            const num = parseInt(hex.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const r = Math.min(255, Math.max(0, (num >> 16) + amt));
+            const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
+            const b = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+            return `rgb(${r},${g},${b})`;
+        }
+
+        function setStudioView(v) {
+            state.view = v;
+            document.getElementById('view-front-btn').classList.toggle('is-active', v === 'front');
+            document.getElementById('view-back-btn').classList.toggle('is-active', v === 'back');
+            drawStudio();
+        }
+
+        function selectModel(m, price, btn) {
+            state.model = m;
+            state.price = price;
+            state.modelName = m === 'crewneck' ? 'Crewneck' : m === 'halfzip' ? 'Half-Zip' : 'Kapüşonlu Hoodie';
+            document.getElementById('f-modelType').value = m;
+            document.querySelectorAll('.bs-studio-opt').forEach(b => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            updateSummary();
+            drawStudio();
+        }
+
+        function selectFabric(hex, name, btn) {
+            state.fabric = hex;
+            state.fabricName = name;
+            document.getElementById('f-colorName').value = name;
+            document.querySelectorAll('.bs-studio-swatch').forEach(b => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            // Auto contrast text color on light fabrics
+            const printSel = document.getElementById('inp-print-color');
+            if (hex === '#ECEAE4' || hex === '#CFC3B1') printSel.value = '#141619';
+            else if (printSel.value === '#141619') printSel.value = '#FFFFFF';
+            updateSummary();
+            drawStudio();
+        }
+
+        function selectStripe(hex, name, btn) {
+            state.stripe = hex;
+            state.stripeName = name;
+            document.getElementById('f-stripeName').value = name;
+            document.querySelectorAll('.bs-studio-pill').forEach(b => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            drawStudio();
+        }
+
+        function handleLogoUpload(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => { state.customLogo = img; drawStudio(); };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearCustomLogo() {
+            state.customLogo = null;
+            document.getElementById('inp-logo-file').value = '';
+            drawStudio();
+        }
+
+        function updateSummary() {
+            const fit = document.getElementById('f-fitType').value;
+            document.getElementById('studio-live-summary').textContent = `${state.modelName} · ${state.fabricName} · ${fit}`;
+            document.getElementById('studio-live-price').textContent = state.price.toLocaleString('tr-TR') + ' ₺';
+            document.getElementById('studio-btn-price').textContent = state.price.toLocaleString('tr-TR');
+        }
+
+        function drawGarmentSilhouette() {
+            const c = ctx;
+            const base = state.fabric;
+            const dark = shadeHex(base, -14);
+            const deep = shadeHex(base, -24);
+            const light = shadeHex(base, 8);
+
+            // Studio cyclorama backdrop
+            const bgGrad = c.createRadialGradient(450, 480, 60, 450, 520, 640);
+            bgGrad.addColorStop(0, '#F5F4F0');
+            bgGrad.addColorStop(1, '#E6E4DD');
+            c.fillStyle = bgGrad;
+            c.fillRect(0, 0, 900, 1060);
+
+            // Soft ground shadow
+            c.save();
+            c.fillStyle = 'rgba(17,19,21,0.08)';
+            c.beginPath();
+            c.ellipse(450, 965, 250, 22, 0, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+
+            // Main garment gradient for 3D cotton fleece volume
+            const bodyGrad = c.createLinearGradient(160, 220, 740, 920);
+            bodyGrad.addColorStop(0, light);
+            bodyGrad.addColorStop(0.45, base);
+            bodyGrad.addColorStop(1, dark);
+
+            // Left & Right Sleeves
+            c.save();
+            c.fillStyle = bodyGrad;
+            c.strokeStyle = deep;
+            c.lineWidth = 3;
+
+            // Left sleeve
+            c.beginPath();
+            c.moveTo(275, 255);
+            c.quadraticCurveTo(180, 290, 138, 430);
+            c.lineTo(106, 825);
+            c.quadraticCurveTo(155, 845, 205, 828);
+            c.lineTo(248, 520);
+            c.lineTo(278, 430);
+            c.closePath();
+            c.fill();
+            c.stroke();
+
+            // Right sleeve
+            c.beginPath();
+            c.moveTo(625, 255);
+            c.quadraticCurveTo(720, 290, 762, 430);
+            c.lineTo(794, 825);
+            c.quadraticCurveTo(745, 845, 695, 828);
+            c.lineTo(652, 520);
+            c.lineTo(622, 430);
+            c.closePath();
+            c.fill();
+            c.stroke();
+
+            // Ribbed cuffs
+            c.fillStyle = dark;
+            c.beginPath();
+            c.roundRect(106, 820, 99, 58, 12);
+            c.roundRect(695, 820, 99, 58, 12);
+            c.fill();
+            c.stroke();
+
+            // Torso body
+            c.fillStyle = bodyGrad;
+            c.beginPath();
+            c.moveTo(338, 228);
+            c.lineTo(265, 260);
+            c.quadraticCurveTo(232, 340, 236, 510);
+            c.lineTo(244, 868);
+            c.quadraticCurveTo(450, 888, 656, 868);
+            c.lineTo(664, 510);
+            c.quadraticCurveTo(668, 340, 635, 260);
+            c.lineTo(562, 228);
+            c.closePath();
+            c.fill();
+            c.stroke();
+
+            // Ribbed bottom hem
+            c.fillStyle = dark;
+            c.beginPath();
+            c.roundRect(244, 858, 412, 62, [0, 0, 14, 14]);
+            c.fill();
+            c.stroke();
+
+            // Athletic Shoulder/Sleeve Piping Stripes
+            if (state.stripe !== 'none') {
+                c.strokeStyle = state.stripe;
+                c.lineWidth = 10;
+                c.lineCap = 'round';
+                // Left stripe
+                c.beginPath();
+                c.moveTo(335, 240);
+                c.quadraticCurveTo(212, 286, 158, 435);
+                c.lineTo(128, 818);
+                c.stroke();
+                // Right stripe
+                c.beginPath();
+                c.moveTo(565, 240);
+                c.quadraticCurveTo(688, 286, 742, 435);
+                c.lineTo(772, 818);
+                c.stroke();
+            }
+
+            // Collar / Hood / Half-Zip architecture
+            c.strokeStyle = deep;
+            c.lineWidth = 3;
+            if (state.model === 'hoodie') {
+                // Hood outer dome
+                c.fillStyle = bodyGrad;
+                c.beginPath();
+                c.moveTo(322, 248);
+                c.quadraticCurveTo(302, 112, 450, 102);
+                c.quadraticCurveTo(598, 112, 578, 248);
+                c.quadraticCurveTo(450, 298, 322, 248);
+                c.closePath();
+                c.fill();
+                c.stroke();
+
+                if (state.view === 'front') {
+                    // Inner hood hollow
+                    c.fillStyle = deep;
+                    c.beginPath();
+                    c.moveTo(356, 236);
+                    c.quadraticCurveTo(352, 136, 450, 130);
+                    c.quadraticCurveTo(548, 136, 544, 236);
+                    c.quadraticCurveTo(450, 272, 356, 236);
+                    c.closePath();
+                    c.fill();
+
+                    // Drawstrings
+                    c.strokeStyle = shadeHex(base, state.fabric === '#ECEAE4' ? -25 : 22);
+                    c.lineWidth = 7;
+                    c.lineCap = 'round';
+                    c.beginPath();
+                    c.moveTo(418, 255); c.lineTo(416, 435);
+                    c.moveTo(482, 255); c.lineTo(484, 435);
+                    c.stroke();
+                    // Orange aglet tips
+                    c.strokeStyle = '#E8451E';
+                    c.beginPath();
+                    c.moveTo(416, 422); c.lineTo(416, 438);
+                    c.moveTo(484, 422); c.lineTo(484, 438);
+                    c.stroke();
+
+                    // Kangaroo Pocket
+                    c.fillStyle = shadeHex(base, -4);
+                    c.strokeStyle = deep;
+                    c.lineWidth = 3;
+                    c.beginPath();
+                    c.moveTo(335, 615);
+                    c.lineTo(565, 615);
+                    c.lineTo(604, 792);
+                    c.quadraticCurveTo(450, 808, 296, 792);
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+                }
+            } else if (state.model === 'halfzip') {
+                // Structured Mock Collar
+                c.fillStyle = dark;
+                c.beginPath();
+                c.roundRect(352, 168, 196, 82, 18);
+                c.fill();
+                c.stroke();
+                if (state.view === 'front') {
+                    c.strokeStyle = '#111315';
+                    c.lineWidth = 7;
+                    c.beginPath();
+                    c.moveTo(450, 174);
+                    c.lineTo(450, 410);
+                    c.stroke();
+                    // Orange zip pull
+                    c.fillStyle = '#E8451E';
+                    c.beginPath();
+                    c.roundRect(442, 275, 16, 30, 5);
+                    c.fill();
+                }
+            } else {
+                // Crewneck thick ribbed collar
+                c.fillStyle = dark;
+                c.beginPath();
+                c.ellipse(450, 232, 110, 42, 0, 0, Math.PI * 2);
+                c.fill();
+                c.stroke();
+                c.fillStyle = '#ECEAE4';
+                c.beginPath();
+                c.ellipse(450, 224, 84, 24, 0, 0, Math.PI * 2);
+                c.fill();
+            }
+
+            // Subtle vertical cotton crease highlights for realism
+            const sheen = c.createLinearGradient(240, 300, 660, 300);
+            sheen.addColorStop(0, 'rgba(0,0,0,0.09)');
+            sheen.addColorStop(0.25, 'rgba(255,255,255,0.05)');
+            sheen.addColorStop(0.5, 'rgba(255,255,255,0.02)');
+            sheen.addColorStop(0.75, 'rgba(255,255,255,0.05)');
+            sheen.addColorStop(1, 'rgba(0,0,0,0.09)');
+            c.fillStyle = sheen;
+            c.fillRect(240, 270, 420, 580);
+            c.restore();
+        }
+
+        function drawStudio() {
+            drawGarmentSilhouette();
+            const printCol = document.getElementById('inp-print-color').value;
+            const chestText = (document.getElementById('inp-chest').value || '').trim();
+            const backText = (document.getElementById('inp-back-text').value || '').trim();
+            const backNum = (document.getElementById('inp-back-num').value || '').trim();
+
+            ctx.save();
+            ctx.fillStyle = printCol;
+            ctx.textAlign = 'center';
+
+            if (state.view === 'front') {
+                if (state.customLogo) {
+                    const maxW = 140, maxH = 140;
+                    const ratio = Math.min(maxW / state.customLogo.width, maxH / state.customLogo.height);
+                    const lw = state.customLogo.width * ratio;
+                    const lh = state.customLogo.height * ratio;
+                    ctx.drawImage(state.customLogo, 545 - lw / 2, 410 - lh / 2, lw, lh);
+                }
+                if (chestText) {
+                    ctx.font = '800 34px "Barlow Condensed", sans-serif';
+                    ctx.fillText(chestText, state.customLogo ? 355 : 450, 422);
+                }
+            } else {
+                if (state.customLogo) {
+                    const maxW = 180, maxH = 160;
+                    const ratio = Math.min(maxW / state.customLogo.width, maxH / state.customLogo.height);
+                    const lw = state.customLogo.width * ratio;
+                    const lh = state.customLogo.height * ratio;
+                    ctx.drawImage(state.customLogo, 450 - lw / 2, 345, lw, lh);
+                }
+                if (backText) {
+                    ctx.font = '800 66px "Barlow Condensed", sans-serif';
+                    ctx.fillText(backText.toUpperCase(), 450, state.customLogo ? 570 : 455);
+                }
+                if (backNum) {
+                    ctx.font = '800 132px "Barlow Condensed", sans-serif';
+                    ctx.fillText(backNum, 450, state.customLogo ? 700 : 595);
+                }
+                ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
+                ctx.globalAlpha = 0.72;
+                ctx.fillText('BiSweat CUSTOM STUDIO · 440 GSM', 450, 775);
+            }
+            ctx.restore();
+        }
+
+        function downloadDesignPng() {
+            const a = document.createElement('a');
+            a.download = `BiSweat-Custom-${state.model}.png`;
+            a.href = canvas.toDataURL('image/png');
+            a.click();
+        }
+
+        document.getElementById('studio-form').addEventListener('submit', () => {
+            setStudioView('front');
+            document.getElementById('f-previewDataUrl').value = canvas.toDataURL('image/png');
+        });
+
+        updateSummary();
+        drawStudio();
+    </script>
+}

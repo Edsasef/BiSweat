@@ -1,0 +1,192 @@
+@model ShopFilterViewModel
+@{
+    ViewData["Title"] = "Sweatshirt Koleksiyonu";
+    var selectedCatObj = Model.Categories.FirstOrDefault(c => c.Slug.Equals(Model.Category, StringComparison.OrdinalIgnoreCase));
+}
+
+<section class="bs-page-head">
+    <div class="bs-container bs-page-head__inner">
+        <div>
+            <h1 class="bs-heading">@(selectedCatObj != null ? selectedCatObj.Name.ToUpperInvariant() : "SWEATSHIRT KOLEKSİYONU")</h1>
+            <p class="bs-subhead">
+                @(selectedCatObj != null ? selectedCatObj.Description : "Antrenman, koşu sonrası toparlanma ve günlük sokak stili için tasarlanan tüm BiSweat modelleri.")
+            </p>
+        </div>
+        <div class="bs-page-head__count">
+            <span class="bs-mono">@Model.TotalCount</span> ürün listeleniyor
+        </div>
+    </div>
+</section>
+
+<section class="bs-shop">
+    <div class="bs-container bs-shop__layout">
+        <aside class="bs-filters" id="shop-filters">
+            <div class="bs-filters__header">
+                <h2>Filtrele</h2>
+                @if (Model.HasActiveFilters)
+                {
+                    <a asp-controller="Shop" asp-action="Index" class="bs-filters__clear">Temizle</a>
+                }
+            </div>
+
+            <form asp-controller="Shop" asp-action="Index" method="get" id="filter-form" class="bs-filters__form">
+                <input type="hidden" name="sort" value="@Model.Sort" id="hidden-sort-input" />
+
+                <div class="bs-filter-group">
+                    <label for="f-search" class="bs-filter-label">Arama</label>
+                    <input type="search" id="f-search" name="search" value="@Model.Search" class="bs-input" placeholder="Model, renk, SKU..." />
+                </div>
+
+                <div class="bs-filter-group">
+                    <span class="bs-filter-label">Kategori</span>
+                    <div class="bs-filter-list">
+                        <label class="bs-radio-row">
+                            <input type="radio" name="category" value="" checked="@(string.IsNullOrEmpty(Model.Category))" onchange="this.form.submit()" />
+                            <span>Tüm Kategoriler</span>
+                        </label>
+                        @foreach (var cat in Model.Categories)
+                        {
+                            <label class="bs-radio-row">
+                                <input type="radio" name="category" value="@cat.Slug" checked="@(Model.Category == cat.Slug)" onchange="this.form.submit()" />
+                                <span>@cat.Name</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="bs-filter-group">
+                    <span class="bs-filter-label">Beden</span>
+                    <div class="bs-size-pills">
+                        @foreach (var sz in Model.AvailableSizes)
+                        {
+                            var isChecked = string.Equals(Model.Size, sz, StringComparison.OrdinalIgnoreCase);
+                            <label class="bs-size-pill @(isChecked ? "is-selected" : "")">
+                                <input type="radio" name="size" value="@(isChecked ? "" : sz)" checked="@isChecked" onchange="this.form.submit()" />
+                                <span>@sz</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="bs-filter-group">
+                    <span class="bs-filter-label">Renk</span>
+                    <div class="bs-color-list">
+                        @foreach (var c in Model.AvailableColors)
+                        {
+                            var isSelected = string.Equals(Model.Color, c.Name, StringComparison.OrdinalIgnoreCase);
+                            <label class="bs-color-chip @(isSelected ? "is-selected" : "")">
+                                <input type="radio" name="color" value="@(isSelected ? "" : c.Name)" checked="@isSelected" onchange="this.form.submit()" />
+                                <span class="bs-swatch" style="background:@c.Hex;"></span>
+                                <span>@c.Name</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="bs-filter-group">
+                    <span class="bs-filter-label">Kalıp (Fit)</span>
+                    <div class="bs-filter-list">
+                        <label class="bs-radio-row">
+                            <input type="radio" name="fit" value="" checked="@(string.IsNullOrEmpty(Model.Fit))" onchange="this.form.submit()" />
+                            <span>Tümü</span>
+                        </label>
+                        @foreach (var fit in Model.AvailableFits)
+                        {
+                            <label class="bs-radio-row">
+                                <input type="radio" name="fit" value="@fit" checked="@(Model.Fit == fit)" onchange="this.form.submit()" />
+                                <span>@fit</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="bs-filter-group">
+                    <span class="bs-filter-label">Fiyat Aralığı (₺)</span>
+                    <div class="bs-price-inputs">
+                        <input type="number" name="minPrice" value="@Model.MinPrice" min="0" step="50" placeholder="Min" class="bs-input" />
+                        <span>–</span>
+                        <input type="number" name="maxPrice" value="@Model.MaxPrice" min="0" step="50" placeholder="Max" class="bs-input" />
+                    </div>
+                </div>
+
+                <div class="bs-filter-group">
+                    <label class="bs-check-row">
+                        <input type="checkbox" name="inStockOnly" value="true" checked="@Model.InStockOnly" onchange="this.form.submit()" />
+                        <span>Sadece stokta olanlar</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="bs-btn bs-btn--dark bs-btn--full">Filtreleri Uygula</button>
+            </form>
+        </aside>
+
+        <div class="bs-shop__content">
+            <div class="bs-shop__toolbar">
+                <button type="button" class="bs-btn bs-btn--outline bs-filter-mobile-btn" id="open-filters-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    Filtreler
+                </button>
+
+                <div class="bs-active-chips">
+                    @if (!string.IsNullOrWhiteSpace(Model.Search))
+                    {
+                        <span class="bs-chip">Arama: “@Model.Search”</span>
+                    }
+                    @if (selectedCatObj != null)
+                    {
+                        <span class="bs-chip">@selectedCatObj.Name</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Size))
+                    {
+                        <span class="bs-chip">Beden: @Model.Size</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Color))
+                    {
+                        <span class="bs-chip">Renk: @Model.Color</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Fit))
+                    {
+                        <span class="bs-chip">Kalıp: @Model.Fit</span>
+                    }
+                    @if (Model.MinPrice.HasValue || Model.MaxPrice.HasValue)
+                    {
+                        <span class="bs-chip">Fiyat: @(Model.MinPrice?.ToString("N0") ?? "0") – @(Model.MaxPrice?.ToString("N0") ?? "∞") ₺</span>
+                    }
+                    @if (Model.HasActiveFilters)
+                    {
+                        <a asp-controller="Shop" asp-action="Index" class="bs-chip bs-chip--reset">Tümünü Sıfırla ×</a>
+                    }
+                </div>
+
+                <div class="bs-sort-wrap">
+                    <label for="sort-select">Sırala:</label>
+                    <select id="sort-select" class="bs-select" onchange="document.getElementById('hidden-sort-input').value = this.value; document.getElementById('filter-form').submit();">
+                        <option value="featured" selected="@(Model.Sort == "featured")">Öne Çıkanlar</option>
+                        <option value="newest" selected="@(Model.Sort == "newest")">En Yeniler</option>
+                        <option value="price_asc" selected="@(Model.Sort == "price_asc")">Fiyat: Artan</option>
+                        <option value="price_desc" selected="@(Model.Sort == "price_desc")">Fiyat: Azalan</option>
+                        <option value="gsm_desc" selected="@(Model.Sort == "gsm_desc")">Kumaş Ağırlığı (GSM)</option>
+                    </select>
+                </div>
+            </div>
+
+            @if (Model.Products.Count == 0)
+            {
+                <div class="bs-empty">
+                    <h3>Seçtiğiniz filtrelere uygun sweatshirt bulunamadı.</h3>
+                    <p>Filtreleri gevşeterek veya tüm koleksiyonu görüntüleyerek diğer BiSweat tasarımlarını keşfedebilirsiniz.</p>
+                    <a asp-controller="Shop" asp-action="Index" class="bs-btn bs-btn--dark">Tüm Koleksiyonu Göster</a>
+                </div>
+            }
+            else
+            {
+                <div class="bs-grid-3">
+                    @foreach (var product in Model.Products)
+                    {
+                        <partial name="_ProductCard" model="product" />
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</section>

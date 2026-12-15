@@ -1,0 +1,97 @@
+@model List<Coupon>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "İndirim Kuponları";
+}
+
+<div class="adm-grid-2">
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Tanımlı Kuponlar</h2>
+            <span class="bs-mono">@Model.Count kupon</span>
+        </div>
+
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th>Kod</th>
+                        <th>İndirim</th>
+                        <th>Min. Sepet</th>
+                        <th>Kullanım</th>
+                        <th>Durum</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td>
+                                <strong class="bs-mono">@c.Code</strong>
+                                <div class="adm-muted">@c.Description</div>
+                            </td>
+                            <td class="bs-mono"><strong>@(c.DiscountType == "Fixed" ? $"{c.DiscountValue:N0} ₺" : $"%{c.DiscountValue:N0}")</strong></td>
+                            <td class="bs-mono">@c.MinOrderAmount.ToString("N0") ₺</td>
+                            <td class="bs-mono">@c.UsedCount / @c.MaxUses</td>
+                            <td>
+                                <form asp-controller="Admin" asp-action="ToggleCoupon" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <button type="submit" class="bs-status-pill @(c.IsActive ? "bs-status--aktif" : "bs-status--pasif")">@(c.IsActive ? "Aktif" : "Pasif")</button>
+                                </form>
+                            </td>
+                            <td>
+                                <form asp-controller="Admin" asp-action="DeleteCoupon" method="post" onsubmit="return confirm('Kuponu silmek istiyor musunuz?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <button type="submit" class="adm-link adm-link--danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Yeni Kupon Oluştur</h2>
+        </div>
+
+        <form asp-controller="Admin" asp-action="CreateCoupon" method="post" class="adm-form">
+            @Html.AntiForgeryToken()
+            <div class="bs-field">
+                <label for="c-code">Kupon Kodu</label>
+                <input id="c-code" name="code" class="bs-input bs-mono" placeholder="Örn: YAZ20" required />
+            </div>
+            <div class="bs-field">
+                <label for="c-desc">Açıklama</label>
+                <input id="c-desc" name="description" class="bs-input" placeholder="Kampanya açıklaması..." />
+            </div>
+            <div class="bs-form-grid" style="margin-bottom:0;">
+                <div class="bs-field">
+                    <label for="c-type">İndirim Türü</label>
+                    <select id="c-type" name="discountType" class="bs-select">
+                        <option value="Percent">Yüzde (%)</option>
+                        <option value="Fixed">Sabit Tutar (₺)</option>
+                    </select>
+                </div>
+                <div class="bs-field">
+                    <label for="c-val">Değer</label>
+                    <input id="c-val" name="discountValue" type="number" step="1" min="1" value="15" class="bs-input bs-mono" required />
+                </div>
+                <div class="bs-field">
+                    <label for="c-min">Minimum Sepet (₺)</label>
+                    <input id="c-min" name="minOrderAmount" type="number" step="50" min="0" value="1000" class="bs-input bs-mono" />
+                </div>
+                <div class="bs-field">
+                    <label for="c-max">Maksimum Kullanım</label>
+                    <input id="c-max" name="maxUses" type="number" min="1" value="500" class="bs-input bs-mono" />
+                </div>
+            </div>
+            <button type="submit" class="bs-btn bs-btn--accent">Kuponu Kaydet</button>
+        </form>
+    </section>
+</div>

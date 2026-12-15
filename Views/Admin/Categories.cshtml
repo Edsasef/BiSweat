@@ -1,0 +1,66 @@
+@model List<Category>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Kategori Yönetimi";
+}
+
+<div class="adm-grid-2">
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Mevcut Kategoriler</h2>
+            <span class="bs-mono">@Model.Count kayıt</span>
+        </div>
+
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th>Kategori Adı</th>
+                        <th>Slug</th>
+                        <th>Ürün Sayısı</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cat in Model)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@cat.Name</strong>
+                                <div class="adm-muted">@cat.Description</div>
+                            </td>
+                            <td class="bs-mono">@cat.Slug</td>
+                            <td class="bs-mono">@cat.Products.Count</td>
+                            <td>
+                                <form asp-controller="Admin" asp-action="DeleteCategory" method="post" onsubmit="return confirm('Kategoriyi silmek istiyor musunuz?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@cat.Id" />
+                                    <button type="submit" class="adm-link adm-link--danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Yeni Kategori Ekle</h2>
+        </div>
+
+        <form asp-controller="Admin" asp-action="CreateCategory" method="post" class="adm-form">
+            @Html.AntiForgeryToken()
+            <div class="bs-field">
+                <label for="cat-name">Kategori Adı</label>
+                <input type="text" id="cat-name" name="name" class="bs-input" placeholder="Örn: Polar Sweatshirt" required />
+            </div>
+            <div class="bs-field">
+                <label for="cat-desc">Açıklama</label>
+                <textarea id="cat-desc" name="description" rows="3" class="bs-input" placeholder="Kısa kategori açıklaması..."></textarea>
+            </div>
+            <button type="submit" class="bs-btn bs-btn--accent">Kategoriyi Kaydet</button>
+        </form>
+    </section>
+</div>

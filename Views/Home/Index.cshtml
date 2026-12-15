@@ -1,0 +1,386 @@
+﻿@model HomeViewModel
+@inject SiteSettingsService SiteSettingsService
+@{
+    ViewData["Title"] = "Spor Sweatshirt Tasarım & Mağaza";
+    var leadProduct = Model.FeaturedProducts.FirstOrDefault();
+    var companionProducts = Model.FeaturedProducts.Skip(1).Take(4).ToList();
+    var forceSplash = Context.Request.Query["acilis"] == "1";
+    var settings = await SiteSettingsService.GetSettingsAsync();
+}
+
+<div class="bs-splash" id="bs-splash" data-force="@(forceSplash ? "true" : "false")" hidden>
+    <!-- STAGE 1: SESLİ AÇILIŞ REKLAM VİDEOSU -->
+    <div class="bs-splash__video-stage" id="splash-video-stage">
+        <video id="splash-intro-video" class="bs-splash__video" playsinline preload="auto">
+            <source src="~/videos/bisweat-bjk-white-intro.mp4?v=3dspin" type="video/mp4" />
+        </video>
+
+        <div class="bs-splash__video-ui">
+            <div class="bs-splash__video-top">
+                <div class="bs-splash__tag">BiSweat × BEŞİKTAŞ 1903 · BEYAZ ÖZEL SERİ</div>
+                <button type="button" class="bs-splash__skip-btn" id="splash-skip-btn">
+                    Videoyu Geç
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+            </div>
+
+            <div class="bs-splash__video-bottom">
+                <button type="button" class="bs-splash__sound-btn" id="splash-sound-btn">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                    <span id="splash-sound-label">Sesli Reklamı Dinle (Sesi Aç)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STAGE 2: VİDEO SONRASI ÇİFT ÜRÜNLÜ SPLIT EKRAN -->
+    <div class="bs-splash__reveal-stage" id="splash-reveal-stage" hidden>
+        <div class="bs-splash-wing bs-splash-wing--left">
+            <div class="bs-splash-wing__frame">
+                <img src="~/images/products/prod-bjk-hoodie.jpg" alt="BiSweat × Beşiktaş 1903 Siyah Lisanslı Hoodie" />
+                <div class="bs-splash-wing__meta">
+                    <span class="bs-mono">01 · SİYAH EDİSYON</span>
+                    <strong>BiSweat × Beşiktaş 1903 Siyah Hoodie</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="bs-splash-center">
+            <div class="bs-splash-center__inner">
+                <partial name="_BrandLogo" model="@("light")" />
+                <h2 class="bs-splash-center__slogan">HAREKET İÇİN<br />TASARLANDI.</h2>
+                <p class="bs-splash-center__sub">
+                    Siyahın gücü, beyazın asaleti.<br />
+                    BiSweat × Beşiktaş 1903 Resmi Lisanslı Özel Koleksiyon
+                </p>
+                <button type="button" class="bs-btn bs-btn--accent bs-btn--lg bs-splash-enter-btn" id="splash-open-store-btn">
+                    Mağazayı Aç
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+                <button type="button" class="bs-splash-replay-link" id="splash-replay-btn">
+                    ↺ Reklam Filmini Tekrar İzle
+                </button>
+            </div>
+        </div>
+
+        <div class="bs-splash-wing bs-splash-wing--right">
+            <div class="bs-splash-wing__frame">
+                <img src="~/images/products/prod-bjk-white-hoodie.jpg" alt="BiSweat × Beşiktaş 1903 Beyaz Lisanslı Hoodie" />
+                <div class="bs-splash-wing__meta">
+                    <span class="bs-mono">02 · BEYAZ EDİSYON</span>
+                    <strong>BiSweat × Beşiktaş 1903 Beyaz Hoodie</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="bs-film-hero" aria-label="BiSweat × Beşiktaş 1903 Lansman Reklam Filmi">
+    <div class="bs-container bs-film-hero__inner">
+        <div class="bs-film-hero__head">
+            <div>
+                <span class="bs-badge bs-badge--accent">LANSMAN REKLAM FİLMİ · RESMİ LİSANSLI ÖZEL SERİ</span>
+                <h1 class="bs-film-hero__title">BiSweat × BEŞİKTAŞ 1903</h1>
+                <p class="bs-film-hero__sub">440 GSM ağır pamuk, omuzdan manşete kontrast beyaz şerit ve nakış arma ile Kara Kartal özel koleksiyonu şimdi yayında.</p>
+            </div>
+            <div class="bs-film-hero__cta">
+                <a asp-controller="Shop" asp-action="Details" asp-route-slug="bisweat-besiktas-1903-lisansli-hoodie" class="bs-btn bs-btn--accent bs-btn--lg">
+                    Özel Seriyi İncele (2.490 ₺)
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
+                <a asp-controller="Shop" asp-action="Index" class="bs-btn bs-btn--ghost-light bs-btn--lg">Tüm Koleksiyon</a>
+            </div>
+        </div>
+
+        <div class="bs-film-stage">
+            <video id="bjk-launch-video" class="bs-film-video" autoplay muted loop playsinline preload="auto" poster="~/images/bjk-campaign-poster.jpg">
+                <source src="~/videos/bisweat-bjk-commercial.mp4" type="video/mp4" />
+            </video>
+
+            <div class="bs-film-controls">
+                <button type="button" class="bs-film-ctrl-btn" id="bjk-mute-btn" onclick="toggleLaunchVideoMute()">
+                    <svg id="bjk-mute-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" x2="17" y1="9" y2="15"/><line x1="17" x2="23" y1="9" y2="15"/></svg>
+                    <span id="bjk-mute-label">Sesi Aç</span>
+                </button>
+                <button type="button" class="bs-film-ctrl-btn" onclick="const v=document.getElementById('bjk-launch-video'); v.currentTime=0; v.play();">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    <span>Baştan Oynat</span>
+                </button>
+                <button type="button" class="bs-film-ctrl-btn" onclick="const v=document.getElementById('bjk-launch-video'); if(v.requestFullscreen) v.requestFullscreen();">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+                    <span>Tam Ekran</span>
+                </button>
+                <a href="~/videos/bisweat-bjk-commercial.mp4" download="BiSweat-Besiktas-1903-Reklam.mp4" class="bs-film-ctrl-btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                    <span>MP4 İndir</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (settings.DropBannerEnabled)
+{
+    <section class="bs-drop-band" aria-label="Sınırlı seri geri sayım">
+        <div class="bs-container bs-drop-band__inner">
+            <div class="bs-drop-band__copy">
+                <span class="bs-drop-band__pill">SINIRLI SERİ DROP</span>
+                <strong>@settings.DropTitle</strong>
+                @if (!string.IsNullOrWhiteSpace(settings.DropSubtitle))
+                {
+                    <span>@settings.DropSubtitle</span>
+                }
+            </div>
+            <div class="bs-drop-timer bs-mono" id="bs-drop-timer" data-target="@settings.DropTargetDateUtc.ToString("O")">
+                <div><strong id="dt-days">00</strong><small>GÜN</small></div>
+                <span>:</span>
+                <div><strong id="dt-hours">00</strong><small>SAAT</small></div>
+                <span>:</span>
+                <div><strong id="dt-mins">00</strong><small>DAK</small></div>
+                <span>:</span>
+                <div><strong id="dt-secs">00</strong><small>SAN</small></div>
+            </div>
+            <a asp-controller="Shop" asp-action="Index" class="bs-btn bs-btn--accent bs-btn--sm">Drop Ürünlerini Gör →</a>
+        </div>
+    </section>
+    <script>
+        (function () {
+            const box = document.getElementById('bs-drop-timer');
+            if (!box) return;
+            const target = new Date(box.dataset.target).getTime();
+            const dEl = document.getElementById('dt-days');
+            const hEl = document.getElementById('dt-hours');
+            const mEl = document.getElementById('dt-mins');
+            const sEl = document.getElementById('dt-secs');
+            function tick() {
+                const diff = Math.max(0, target - Date.now());
+                const d = Math.floor(diff / 86400000);
+                const h = Math.floor((diff % 86400000) / 3600000);
+                const m = Math.floor((diff % 3600000) / 60000);
+                const s = Math.floor((diff % 60000) / 1000);
+                dEl.textContent = String(d).padStart(2, '0');
+                hEl.textContent = String(h).padStart(2, '0');
+                mEl.textContent = String(m).padStart(2, '0');
+                sEl.textContent = String(s).padStart(2, '0');
+            }
+            tick();
+            setInterval(tick, 1000);
+        })();
+    </script>
+}
+
+<section class="bs-catbar" aria-label="Kategori hızlı filtreleri">
+    <div class="bs-container bs-catbar__inner">
+        <a asp-controller="Shop" asp-action="Index" class="bs-catpill bs-catpill--all">
+            <span>Tüm Seri</span>
+            <strong class="bs-mono">@Model.Categories.Sum(c => c.Products.Count)</strong>
+        </a>
+        @foreach (var cat in Model.Categories)
+        {
+            <a asp-controller="Shop" asp-action="Index" asp-route-category="@cat.Slug" class="bs-catpill">
+                <span>@cat.Name</span>
+                <strong class="bs-mono">@cat.Products.Count</strong>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="bs-section">
+    <div class="bs-container">
+        <div class="bs-section__head">
+            <div>
+                <h2 class="bs-heading">ÖNE ÇIKAN DROP'LAR</h2>
+                <p class="bs-subhead">Sezonun en çok tercih edilen ağır gramajlı BiSweat tasarımları.</p>
+            </div>
+            <a asp-controller="Shop" asp-action="Index" class="bs-link-arrow">
+                Tümünü Gör
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+        </div>
+
+        @if (leadProduct != null)
+        {
+            <div class="bs-bento">
+                <div class="bs-bento__lead">
+                    <partial name="_ProductCard" model="leadProduct" view-data='new ViewDataDictionary(ViewData) { { "HeroCard", true } }' />
+                </div>
+                <div class="bs-bento__grid">
+                    @foreach (var prod in companionProducts)
+                    {
+                        <partial name="_ProductCard" model="prod" />
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="bs-editorial">
+    <div class="bs-container bs-editorial__inner">
+        <div class="bs-editorial__visual">
+            <img src="~/images/editorial-craft.jpg" alt="BiSweat stüdyo spor sweatshirt koleksiyonu" loading="lazy" />
+        </div>
+        <div class="bs-editorial__copy">
+            <h2 class="bs-heading bs-heading--light">AĞIR GRAMAJ.<br />HAFİF HAREKET.</h2>
+            <p class="bs-editorial__lead">
+                Sıradan sweatshirtler birkaç yıkamada sarkarken BiSweat, yüksek yoğunluklu 3 iplik organik pamuk ve güçlendirilmiş 2x2 ribana yapısıyla antrenman sonrası toparlanmadan günlük şehir temposuna kadar formunu korur.
+            </p>
+
+            <dl class="bs-spec-list">
+                <div>
+                    <dt>Ön Çekme Kontrollü Kumaş</dt>
+                    <dd>Enzim yıkama sonrası dikiş dengesi test edilir; 30°C yıkamada ölçü kaybı yaşatmaz.</dd>
+                </div>
+                <div>
+                    <dt>Hareket Odaklı Kalıp Mimarisi</dt>
+                    <dd>Düşük omuz ve reglan kol seçenekleri üst gövde hareketlerini kısıtlamadan atletik silüet sunar.</dd>
+                </div>
+                <div>
+                    <dt>İstanbul Tasarım &amp; Üretim</dt>
+                    <dd>Her parça Kadıköy tasarım stüdyomuzda geliştirilir, sınırlı partilerle yerel atölyelerde dikilir.</dd>
+                </div>
+            </dl>
+
+            <div class="bs-editorial__cta">
+                <a asp-controller="Home" asp-action="SizeGuide" class="bs-btn bs-btn--accent">Beden &amp; Kumaş Rehberi</a>
+                <a asp-controller="Shop" asp-action="Index" asp-route-fit="Athletic Fit" class="bs-btn bs-btn--ghost-light">Athletic Fit Modeller</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="bs-section">
+    <div class="bs-container">
+        <div class="bs-section__head">
+            <div>
+                <h2 class="bs-heading">YENİ GELENLER</h2>
+                <p class="bs-subhead">Stüdyodan yeni çıkan en güncel BiSweat renkleri ve kesimleri.</p>
+            </div>
+            <a asp-controller="Shop" asp-action="Index" asp-route-sort="newest" class="bs-link-arrow">
+                Filtreleyerek İncele
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+        </div>
+
+        <div class="bs-grid-4">
+            @foreach (var prod in Model.NewArrivals)
+            {
+                <partial name="_ProductCard" model="prod" />
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        function toggleLaunchVideoMute() {
+            const v = document.getElementById('bjk-launch-video');
+            const lbl = document.getElementById('bjk-mute-label');
+            if (!v) return;
+            v.muted = !v.muted;
+            if (!v.muted) v.play();
+            lbl.textContent = v.muted ? 'Sesi Aç' : 'Sesi Kapat';
+        }
+
+        (() => {
+            const splash = document.getElementById('bs-splash');
+            const videoStage = document.getElementById('splash-video-stage');
+            const revealStage = document.getElementById('splash-reveal-stage');
+            const video = document.getElementById('splash-intro-video');
+            const soundBtn = document.getElementById('splash-sound-btn');
+            const soundLabel = document.getElementById('splash-sound-label');
+            const skipBtn = document.getElementById('splash-skip-btn');
+            const openStoreBtn = document.getElementById('splash-open-store-btn');
+            const replayBtn = document.getElementById('splash-replay-btn');
+            const heroVideo = document.getElementById('bjk-launch-video');
+
+            if (!splash || !video) return;
+
+            const force = splash.dataset.force === 'true';
+            const alreadySeen = sessionStorage.getItem('bisweat_splash_seen') === '1';
+
+            if (!force && alreadySeen) return;
+
+            function showRevealStage() {
+                video.pause();
+                videoStage.classList.add('is-fading');
+                setTimeout(() => {
+                    videoStage.hidden = true;
+                    videoStage.classList.remove('is-fading');
+                    revealStage.hidden = false;
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => revealStage.classList.add('is-ready'));
+                    });
+                }, 320);
+            }
+
+            async function startSplashVideo(fromStartWithSound = false) {
+                revealStage.classList.remove('is-ready');
+                revealStage.hidden = true;
+                videoStage.hidden = false;
+                video.currentTime = 0;
+
+                if (fromStartWithSound) {
+                    video.muted = false;
+                    soundLabel.textContent = 'Ses Açık (Kapat)';
+                    soundBtn.classList.add('is-unmuted');
+                    try { await video.play(); } catch {}
+                    return;
+                }
+
+                // Try unmuted autoplay first; gracefully fall back to muted + glowing sound CTA
+                video.muted = false;
+                try {
+                    await video.play();
+                    soundLabel.textContent = 'Ses Açık (Kapat)';
+                    soundBtn.classList.add('is-unmuted');
+                } catch {
+                    video.muted = true;
+                    soundLabel.textContent = 'Sesli Reklamı Dinle (Sesi Aç)';
+                    soundBtn.classList.remove('is-unmuted');
+                    try { await video.play(); } catch {}
+                }
+            }
+
+            // Show full-screen splash immediately
+            splash.hidden = false;
+            document.body.style.overflow = 'hidden';
+            if (heroVideo) heroVideo.pause();
+            startSplashVideo(false);
+
+            soundBtn.addEventListener('click', async () => {
+                if (video.muted) {
+                    video.muted = false;
+                    if (video.currentTime < 3.5) video.currentTime = 0;
+                    await video.play();
+                    soundLabel.textContent = 'Ses Açık (Kapat)';
+                    soundBtn.classList.add('is-unmuted');
+                } else {
+                    video.muted = true;
+                    soundLabel.textContent = 'Sesi Aç';
+                    soundBtn.classList.remove('is-unmuted');
+                }
+            });
+
+            video.addEventListener('ended', showRevealStage);
+            skipBtn.addEventListener('click', showRevealStage);
+            replayBtn.addEventListener('click', () => startSplashVideo(true));
+
+            openStoreBtn.addEventListener('click', () => {
+                sessionStorage.setItem('bisweat_splash_seen', '1');
+                splash.classList.add('is-exiting');
+                if (heroVideo) {
+                    heroVideo.play().catch(() => {});
+                }
+                setTimeout(() => {
+                    splash.hidden = true;
+                    splash.classList.remove('is-exiting');
+                    document.body.style.overflow = '';
+                    if (window.location.search.includes('acilis=1')) {
+                        history.replaceState({}, '', '/');
+                    }
+                }, 980);
+            });
+        })();
+    </script>
+}

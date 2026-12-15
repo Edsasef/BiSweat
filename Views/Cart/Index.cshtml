@@ -1,0 +1,159 @@
+@model CartViewModel
+@{
+    ViewData["Title"] = "Sepetim";
+    var progressPercent = Model.FreeShippingThreshold > 0
+        ? Math.Min(100, (int)Math.Round((Model.Subtotal / Model.FreeShippingThreshold) * 100))
+        : 100;
+}
+
+<section class="bs-page-head">
+    <div class="bs-container bs-page-head__inner">
+        <div>
+            <h1 class="bs-heading">ALIŞVERİŞ SEPETİM</h1>
+            <p class="bs-subhead">Siparişinizi onaylamadan önce beden ve adetlerinizi kontrol edin.</p>
+        </div>
+        <div class="bs-page-head__count">
+            <span class="bs-mono">@Model.TotalQuantity</span> adet ürün
+        </div>
+    </div>
+</section>
+
+<section class="bs-section bs-section--compact">
+    <div class="bs-container">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="bs-empty">
+                <h3>Sepetinizde henüz ürün bulunmuyor.</h3>
+                <p>420 GSM ağır pamuklu hoodie, crewneck ve performans sweatshirtlerimizi inceleyerek hemen başlayın.</p>
+                <a asp-controller="Shop" asp-action="Index" class="bs-btn bs-btn--accent">Koleksiyona Göz At</a>
+            </div>
+        }
+        else
+        {
+            <div class="bs-shipping-bar">
+                @if (Model.RemainingForFreeShipping > 0)
+                {
+                    <p>Ücretsiz kargo için sepetinize <strong class="bs-mono">@Model.RemainingForFreeShipping.ToString("N0") ₺</strong> tutarında ürün daha ekleyin.</p>
+                }
+                else
+                {
+                    <p><strong>Tebrikler!</strong> Siparişiniz ücretsiz hızlı kargo hakkı kazandı.</p>
+                }
+                <div class="bs-progress">
+                    <div class="bs-progress__fill" style="width:@progressPercent%;"></div>
+                </div>
+            </div>
+
+            <div class="bs-cart-layout">
+                <div class="bs-cart-list">
+                    @foreach (var item in Model.Items)
+                    {
+                        <div class="bs-cart-item">
+                            <a asp-controller="Shop" asp-action="Details" asp-route-slug="@item.ProductSlug" class="bs-cart-item__img">
+                                <img src="@item.ImageUrl" alt="@item.ProductName" />
+                            </a>
+                            <div class="bs-cart-item__info">
+                                @if (!string.IsNullOrWhiteSpace(item.ProductSlug))
+                                {
+                                    <a asp-controller="Shop" asp-action="Details" asp-route-slug="@item.ProductSlug" class="bs-cart-item__name">@item.ProductName</a>
+                                }
+                                else
+                                {
+                                    <span class="bs-cart-item__name">@item.ProductName</span>
+                                }
+                                <div class="bs-cart-item__meta">
+                                    <span>Renk: @item.ColorName</span>
+                                    <span>·</span>
+                                    <span>Beden: <strong>@item.SelectedSize</strong></span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.CustomSummary))
+                                {
+                                    <div class="bs-cart-custom-note">@item.CustomSummary</div>
+                                }
+                                <div class="bs-cart-item__unit bs-mono">@item.UnitPrice.ToString("N0") ₺ / adet</div>
+                            </div>
+                            <div class="bs-cart-item__actions">
+                                <form asp-controller="Cart" asp-action="UpdateQuantity" method="post" class="bs-qty-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@item.ProductId" />
+                                    <input type="hidden" name="size" value="@item.SelectedSize" />
+                                    <button type="submit" name="quantity" value="@(item.Quantity - 1)" class="bs-qty__btn" aria-label="Azalt">−</button>
+                                    <span class="bs-mono">@item.Quantity</span>
+                                    <button type="submit" name="quantity" value="@(item.Quantity + 1)" class="bs-qty__btn" aria-label="Artır">+</button>
+                                </form>
+                                <div class="bs-cart-item__total bs-mono">@item.LineTotal.ToString("N0") ₺</div>
+                                <form asp-controller="Cart" asp-action="Remove" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@item.ProductId" />
+                                    <input type="hidden" name="size" value="@item.SelectedSize" />
+                                    <button type="submit" class="bs-text-remove">Kaldır</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <aside class="bs-summary-box">
+                    <h2>Sipariş Özeti</h2>
+
+                    <div class="bs-coupon-box">
+                        @if (TempData["CouponSuccess"] != null)
+                        {
+                            <div class="bs-alert bs-alert--ok" style="padding:8px 12px; font-size:12.5px;">@TempData["CouponSuccess"]</div>
+                        }
+                        @if (TempData["CouponError"] != null)
+                        {
+                            <div class="bs-alert bs-alert--err" style="padding:8px 12px; font-size:12.5px;">@TempData["CouponError"]</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.AppliedCouponCode))
+                        {
+                            <div class="bs-coupon-active">
+                                <span>Kupon: <strong class="bs-mono">@Model.AppliedCouponCode</strong></span>
+                                <form asp-controller="Cart" asp-action="RemoveCoupon" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="bs-text-remove">Kaldır</button>
+                                </form>
+                            </div>
+                        }
+                        else
+                        {
+                            <form asp-controller="Cart" asp-action="ApplyCoupon" method="post" class="bs-coupon-form">
+                                @Html.AntiForgeryToken()
+                                <input type="text" name="code" class="bs-input bs-mono" placeholder="Kupon kodu (örn: KARTAL1903)" required />
+                                <button type="submit" class="bs-btn bs-btn--dark bs-btn--sm">Uygula</button>
+                            </form>
+                            <div class="bs-coupon-hints">
+                                <span>Aktif kodlar:</span>
+                                <button type="button" onclick="this.closest('.bs-coupon-box').querySelector('input[name=code]').value='KARTAL1903'">KARTAL1903</button>
+                                <button type="button" onclick="this.closest('.bs-coupon-box').querySelector('input[name=code]').value='BISWEAT15'">BISWEAT15</button>
+                                <button type="button" onclick="this.closest('.bs-coupon-box').querySelector('input[name=code]').value='HOSGELDIN'">HOSGELDIN</button>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="bs-summary-row">
+                        <span>Ara Toplam</span>
+                        <span class="bs-mono">@Model.Subtotal.ToString("N0") ₺</span>
+                    </div>
+                    @if (Model.DiscountAmount > 0)
+                    {
+                        <div class="bs-summary-row text-ok">
+                            <span>Kupon İndirimi (@Model.AppliedCouponCode)</span>
+                            <span class="bs-mono">-@Model.DiscountAmount.ToString("N0") ₺</span>
+                        </div>
+                    }
+                    <div class="bs-summary-row">
+                        <span>Kargo</span>
+                        <span class="bs-mono">@(Model.ShippingCost == 0 ? "Ücretsiz" : $"{Model.ShippingCost:N0} ₺")</span>
+                    </div>
+                    <div class="bs-summary-row bs-summary-row--total">
+                        <span>Genel Toplam</span>
+                        <strong class="bs-mono">@Model.Total.ToString("N0") ₺</strong>
+                    </div>
+                    <a asp-controller="Checkout" asp-action="Index" class="bs-btn bs-btn--accent bs-btn--full bs-btn--lg">Ödemeye Geç</a>
+                    <a asp-controller="Shop" asp-action="Index" class="bs-btn bs-btn--outline bs-btn--full">Alışverişe Devam Et</a>
+                </aside>
+            </div>
+        }
+    </div>
+</section>

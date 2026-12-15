@@ -1,0 +1,150 @@
+@model AdminProductFormViewModel
+@{
+    Layout = "_AdminLayout";
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Ürünü Düzenle" : "Yeni Sweatshirt Ekle";
+}
+
+<section class="adm-panel">
+    <div class="adm-panel__head">
+        <h2>@(isEdit ? $"Düzenle: {Model.Name}" : "Yeni Sweatshirt Oluştur")</h2>
+        <a asp-controller="Admin" asp-action="Products" class="adm-link">← Ürün Listesine Dön</a>
+    </div>
+
+    <form asp-controller="Admin" asp-action="@(isEdit ? "EditProduct" : "CreateProduct")" method="post" enctype="multipart/form-data" class="adm-form">
+        @Html.AntiForgeryToken()
+        @if (isEdit)
+        {
+            <input type="hidden" asp-for="Id" />
+        }
+        <div asp-validation-summary="ModelOnly" class="bs-alert bs-alert--err"></div>
+
+        <div class="bs-form-grid">
+            <div class="bs-field bs-field--full">
+                <label asp-for="Name">Ürün Adı</label>
+                <input asp-for="Name" class="bs-input" placeholder="Örn: BiSweat Tempo 420 Hoodie" />
+                <span asp-validation-for="Name" class="bs-val"></span>
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="Sku">SKU Kodu</label>
+                <input asp-for="Sku" class="bs-input bs-mono" placeholder="BSW-HD-009" />
+                <span asp-validation-for="Sku" class="bs-val"></span>
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="CategoryId">Kategori</label>
+                <select asp-for="CategoryId" class="bs-select">
+                    @foreach (var cat in Model.Categories)
+                    {
+                        <option value="@cat.Id">@cat.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="Price">Satış Fiyatı (₺)</label>
+                <input asp-for="Price" type="number" step="0.01" class="bs-input bs-mono" />
+                <span asp-validation-for="Price" class="bs-val"></span>
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="OriginalPrice">Liste Fiyatı / İndirim Öncesi (Opsiyonel ₺)</label>
+                <input asp-for="OriginalPrice" type="number" step="0.01" class="bs-input bs-mono" />
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="ColorName">Renk Adı</label>
+                <input asp-for="ColorName" class="bs-input" placeholder="Karbon Siyah" />
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="ColorHex">Renk Kodu (Hex)</label>
+                <div class="adm-color-input">
+                    <input type="color" value="@Model.ColorHex" oninput="document.getElementById('ColorHex').value = this.value" />
+                    <input asp-for="ColorHex" class="bs-input bs-mono" />
+                </div>
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="FitType">Kalıp (Fit)</label>
+                <select asp-for="FitType" class="bs-select">
+                    <option value="Oversize">Oversize</option>
+                    <option value="Regular">Regular</option>
+                    <option value="Athletic Fit">Athletic Fit</option>
+                </select>
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="FabricWeightGsm">Kumaş Ağırlığı (GSM)</label>
+                <input asp-for="FabricWeightGsm" type="number" class="bs-input bs-mono" />
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="AvailableSizes">Bedenler (Virgülle ayırın)</label>
+                <input asp-for="AvailableSizes" class="bs-input bs-mono" placeholder="XS,S,M,L,XL,XXL" />
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="StockQuantity">Stok Adedi</label>
+                <input asp-for="StockQuantity" type="number" class="bs-input bs-mono" />
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="FabricComposition">Kumaş İçeriği</label>
+                <input asp-for="FabricComposition" class="bs-input" />
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="BadgeText">Etiket (Opsiyonel)</label>
+                <input asp-for="BadgeText" class="bs-input" placeholder="Örn: Yeni Sezon, Çok Satan, 440 GSM" />
+            </div>
+
+            <div class="bs-field bs-field--full">
+                <label asp-for="ShortDescription">Kısa Açıklama</label>
+                <input asp-for="ShortDescription" class="bs-input" />
+                <span asp-validation-for="ShortDescription" class="bs-val"></span>
+            </div>
+
+            <div class="bs-field bs-field--full">
+                <label asp-for="Description">Detaylı Ürün Açıklaması</label>
+                <textarea asp-for="Description" rows="4" class="bs-input"></textarea>
+                <span asp-validation-for="Description" class="bs-val"></span>
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="ImageFile">Yeni Ürün Fotoğrafı Yükle (JPG/PNG/WEBP)</label>
+                <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="bs-input" />
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="ImageUrl">Veya Mevcut BiSweat Stüdyo Görseli Seçin</label>
+                <select asp-for="ImageUrl" class="bs-select" onchange="document.getElementById('adm-img-preview').src = this.value;">
+                    @foreach (var img in Model.AvailableImages)
+                    {
+                        <option value="@img" selected="@(Model.ImageUrl == img)">@System.IO.Path.GetFileName(img)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="bs-field bs-field--full adm-preview-row">
+                <img id="adm-img-preview" src="@Model.ImageUrl" alt="Önizleme" class="adm-form-preview" />
+                <div class="adm-checks">
+                    <label class="bs-check-row">
+                        <input asp-for="IsFeatured" type="checkbox" />
+                        <span>Ana sayfada "Öne Çıkan Drop" olarak göster</span>
+                    </label>
+                    <label class="bs-check-row">
+                        <input asp-for="IsActive" type="checkbox" />
+                        <span>Mağazada yayında (Aktif)</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="adm-form-actions">
+            <button type="submit" class="bs-btn bs-btn--accent bs-btn--lg">@(isEdit ? "Değişiklikleri Kaydet" : "Ürünü Yayınla")</button>
+            <a asp-controller="Admin" asp-action="Products" class="bs-btn bs-btn--outline bs-btn--lg">İptal</a>
+        </div>
+    </form>
+</section>

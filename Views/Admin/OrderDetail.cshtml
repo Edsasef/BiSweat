@@ -1,0 +1,73 @@
+@model Order
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"Sipariş {Model.OrderNumber}";
+    var statuses = ViewBag.Statuses as string[] ?? Array.Empty<string>();
+}
+
+<div class="adm-grid-2">
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2 class="bs-mono">@Model.OrderNumber</h2>
+            <a asp-controller="Admin" asp-action="Orders" class="adm-link">← Siparişlere Dön</a>
+        </div>
+
+        <div class="adm-print-actions">
+            <a asp-controller="Admin" asp-action="OrderInvoice" asp-route-id="@Model.Id" target="_blank" class="bs-btn bs-btn--dark bs-btn--sm">E-Fatura Yazdır (PDF)</a>
+            <a asp-controller="Admin" asp-action="ShippingLabel" asp-route-id="@Model.Id" target="_blank" class="bs-btn bs-btn--outline bs-btn--sm">Kargo Etiketi (QR)</a>
+        </div>
+
+        <div class="adm-order-meta">
+            <div><small>Müşteri</small><strong>@Model.CustomerName</strong></div>
+            <div><small>E-posta</small><strong>@Model.CustomerEmail</strong></div>
+            <div><small>Telefon</small><strong class="bs-mono">@Model.CustomerPhone</strong></div>
+            <div><small>Tarih</small><strong class="bs-mono">@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</strong></div>
+            <div class="bs-field--full"><small>Teslimat Adresi</small><strong>@Model.ShippingAddress, @Model.District / @Model.City</strong></div>
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <div class="bs-field--full"><small>Not</small><strong>@Model.Notes</strong></div>
+            }
+        </div>
+
+        <form asp-controller="Admin" asp-action="UpdateOrderStatus" method="post" class="adm-status-box">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="returnTo" value="detail" />
+            <label for="status">Sipariş Durumu</label>
+            <div class="adm-status-box__row">
+                <select name="status" id="status" class="bs-select">
+                    @foreach (var st in statuses)
+                    {
+                        <option value="@st" selected="@(Model.Status == st)">@st</option>
+                    }
+                </select>
+                <button type="submit" class="bs-btn bs-btn--accent">Güncelle</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Sipariş Kalemleri</h2>
+            <strong class="bs-mono">@Model.TotalAmount.ToString("N0") ₺</strong>
+        </div>
+
+        <div class="bs-confirm-items">
+            @foreach (var item in Model.Items)
+            {
+                <div class="bs-checkout-item">
+                    <img src="@item.ProductImageUrl" alt="@item.ProductName" />
+                    <div>
+                        <strong>@item.ProductName</strong>
+                        <small>Beden: @item.SelectedSize · @item.Quantity × @item.UnitPrice.ToString("N0") ₺</small>
+                    </div>
+                    <span class="bs-mono">@item.LineTotal.ToString("N0") ₺</span>
+                </div>
+            }
+        </div>
+
+        <div class="bs-summary-row"><span>Ara Toplam</span><span class="bs-mono">@Model.Subtotal.ToString("N0") ₺</span></div>
+        <div class="bs-summary-row"><span>Kargo</span><span class="bs-mono">@(Model.ShippingCost == 0 ? "Ücretsiz" : $"{Model.ShippingCost:N0} ₺")</span></div>
+        <div class="bs-summary-row bs-summary-row--total"><span>Genel Toplam</span><strong class="bs-mono">@Model.TotalAmount.ToString("N0") ₺</strong></div>
+    </section>
+</div>

@@ -1,0 +1,86 @@
+@model CustomerLoginViewModel
+@{
+    ViewData["Title"] = "Üye Girişi";
+}
+
+<section class="bs-auth-section">
+    <div class="bs-container bs-auth-grid">
+        <div class="bs-auth-card">
+            <h1 class="bs-heading">ÜYE GİRİŞİ</h1>
+            <p class="bs-subhead">Siparişlerinizi takip etmek ve hızlı teslimat bilgilerinizle alışveriş yapmak için giriş yapın.</p>
+
+            <form asp-controller="Account" asp-action="Login" method="post" class="bs-auth-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="bs-alert bs-alert--err"></div>
+
+                <div class="bs-field">
+                    <label asp-for="Email">E-posta Adresi</label>
+                    <input asp-for="Email" id="cust-email" type="email" class="bs-input" placeholder="ornek@eposta.com" required />
+                    <span asp-validation-for="Email" class="bs-val"></span>
+                </div>
+
+                <div class="bs-field">
+                    <label asp-for="Password">Şifre</label>
+                    <input asp-for="Password" id="cust-password" type="password" class="bs-input" placeholder="••••••••" required />
+                    <span asp-validation-for="Password" class="bs-val"></span>
+                </div>
+
+                <label class="bs-check-row">
+                    <input asp-for="RememberMe" type="checkbox" />
+                    <span>Oturumu açık tut</span>
+                </label>
+
+                <button type="submit" class="bs-btn bs-btn--accent bs-btn--lg bs-btn--full">Giriş Yap</button>
+            </form>
+
+            <p class="bs-auth-switch">
+                Henüz BiSweat hesabınız yok mu?
+                <a asp-controller="Account" asp-action="Register">Hemen Üye Ol</a>
+            </p>
+        </div>
+
+        <aside class="bs-demo-users">
+            <h2>Örnek Kullanıcı Hesapları</h2>
+            <p>Test etmek için aşağıdaki 3 hazır kullanıcı hesabından birini tek tıkla doldurup giriş yapabilirsiniz. Tüm demo şifreler: <strong class="bs-mono">BiSweat123!</strong></p>
+
+            <div class="bs-demo-user-list">
+                <div class="bs-demo-user-row">
+                    <div>
+                        <strong>Kerem Arslan</strong>
+                        <span class="bs-mono">kerem.arslan@example.com</span>
+                        <small>Kadıköy / İstanbul · 1 teslim edilen sipariş</small>
+                    </div>
+                    <button type="button" class="bs-btn bs-btn--outline bs-btn--sm" onclick="fillDemoUser('kerem.arslan@example.com')">Doldur</button>
+                </div>
+
+                <div class="bs-demo-user-row">
+                    <div>
+                        <strong>Selin Demirtaş</strong>
+                        <span class="bs-mono">selin.d@example.com</span>
+                        <small>Çankaya / Ankara · 1 kargoda sipariş</small>
+                    </div>
+                    <button type="button" class="bs-btn bs-btn--outline bs-btn--sm" onclick="fillDemoUser('selin.d@example.com')">Doldur</button>
+                </div>
+
+                <div class="bs-demo-user-row">
+                    <div>
+                        <strong>Emre Kaya</strong>
+                        <span class="bs-mono">emre.kaya@example.com</span>
+                        <small>Karşıyaka / İzmir · 1 hazırlanan sipariş</small>
+                    </div>
+                    <button type="button" class="bs-btn bs-btn--outline bs-btn--sm" onclick="fillDemoUser('emre.kaya@example.com')">Doldur</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        function fillDemoUser(email) {
+            document.getElementById('cust-email').value = email;
+            document.getElementById('cust-password').value = 'BiSweat123!';
+        }
+    </script>
+}

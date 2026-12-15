@@ -1,0 +1,15 @@
+@model string
+@{
+    var variant = Model ?? "dark";
+    var isLight = variant == "light";
+    var textColor = isLight ? "#FFFFFF" : "#111315";
+    var markAccent = "#E8451E";
+}
+<span class="bs-logo @(isLight ? "bs-logo--light" : "bs-logo--dark")" aria-label="BiSweat">
+    <svg class="bs-logo__mark" width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="33" height="33" rx="8" fill="@(isLight ? "#1D2024" : "#111315")" stroke="@(isLight ? "rgba(255,255,255,0.16)" : "#111315")" stroke-width="1.5" />
+        <path d="M10 9.5H19.8C23.2 9.5 25.4 11.2 25.4 14.1C25.4 16 24.3 17.3 22.5 17.9C24.8 18.4 26.2 20 26.2 22.3C26.2 25.5 23.7 27.2 20 27.2H10V9.5ZM14.4 16.5H19.1C20.4 16.5 21.1 15.8 21.1 14.8C21.1 13.7 20.4 13.1 19.1 13.1H14.4V16.5ZM14.4 23.6H19.6C21 23.6 21.8 22.9 21.8 21.7C21.8 20.6 21 19.9 19.6 19.9H14.4V23.6Z" fill="#FFFFFF" />
+        <path d="M26.5 9.5L29.5 9.5L27.2 14.2L24.2 14.2L26.5 9.5Z" fill="@markAccent" />
+    </svg>
+    <span class="bs-logo__wordmark" style="color:@textColor;">Bi<span>Sweat</span></span>
+</span>

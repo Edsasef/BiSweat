@@ -1,0 +1,747 @@
+@model PaymentApprovalSession?
+@{
+    Layout = null;
+    string activeTab = ViewBag.ActiveTab ?? "home";
+    string? requestedToken = ViewBag.RequestedToken;
+    string customerName = ViewBag.CustomerName ?? "Kerem Arslan";
+    var firstName = customerName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Kullanıcı";
+    var initials = string.Concat(customerName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    if (string.IsNullOrWhiteSpace(initials)) initials = "TB";
+
+    var applications = ViewBag.Applications as List<BankApplication> ?? new();
+    var hasPendingApproval = Model != null && Model.Status == "Pending";
+    var remainingSeconds = Model != null ? Math.Max(0, (int)(Model.ExpiresAt - DateTime.UtcNow).TotalSeconds) : 0;
+    var installmentLabel = Model != null && Model.Installments > 1 ? $"{Model.Installments} Taksit" : "Tek Çekim";
+
+    var hour = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Günaydın" : hour < 18 ? "İyi günler" : "İyi akşamlar";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Tosun Bank Mobil</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/tosun-bank.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="tb-phone">
+        <div class="tb-statusbar" aria-hidden="true">
+            <span class="mono">@DateTime.Now.ToString("HH:mm")</span>
+            <div class="tb-statusbar__icons">
+                <svg width="14" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="1" y="7" width="2.5" height="4" rx="0.8"/><rect x="5" y="5" width="2.5" height="6" rx="0.8"/><rect x="9" y="3" width="2.5" height="8" rx="0.8"/><rect x="13" y="1" width="2.5" height="10" rx="0.8"/></svg>
+                <svg width="14" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+                <svg width="20" height="11" viewBox="0 0 24 12" fill="none"><rect x="1" y="1.5" width="19" height="9" rx="2.5" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="3.5" width="14" height="5" rx="1" fill="#6EE7B7"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+            </div>
+        </div>
+
+        <div class="tb-scroll" id="tb-scroll">
+            <!-- ==================== TAB 1: ANA SAYFA ==================== -->
+            <section class="tb-panel @(activeTab == "home" ? "is-active" : "")" data-panel="home">
+                <header class="tb-hero-header">
+                    <div class="tb-topbar">
+                        <div class="tb-brand">
+                            <svg width="36" height="36" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+                                <rect width="44" height="44" rx="12" fill="#041D1E" stroke="rgba(226,168,59,0.55)" stroke-width="1.5"/>
+                                <path d="M10 15C12.2 11.4 15.8 10.5 18.4 13.2H25.6C28.2 10.5 31.8 11.4 34 15C31.2 14.8 29.4 15.8 28.4 17.8H24.6V32.5H19.4V17.8H15.6C14.6 15.8 12.8 14.8 10 15Z" fill="#E2A83B"/>
+                            </svg>
+                            <div>
+                                <strong>Tosun Bank</strong>
+                                <span>Mobil Bankacılık</span>
+                            </div>
+                        </div>
+                        <div class="tb-top-actions">
+                            <button type="button" class="tb-icon-btn" onclick="switchTab('approvals')" aria-label="Onay bildirimleri">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                                @if (hasPendingApproval)
+                                {
+                                    <span class="tb-icon-btn__dot"></span>
+                                }
+                            </button>
+                            <div class="tb-avatar" title="@customerName">@initials</div>
+                        </div>
+                    </div>
+                    <div class="tb-greeting">
+                        <h1>@greeting, @firstName</h1>
+                        <p>Tosun World ayrıcalıkları ve hızlı başvurular parmak ucunuzda.</p>
+                    </div>
+                </header>
+
+                <div class="tb-body tb-body--overlap">
+                    <div class="tb-summary-card">
+                        <div class="tb-seg" role="tablist">
+                            <button type="button" class="is-active" onclick="switchAccPane('acc-vadesiz', this)">Hesaplarım</button>
+                            <button type="button" onclick="switchAccPane('acc-kart', this)">Kartlarım</button>
+                            <button type="button" onclick="switchAccPane('acc-varlik', this)">Varlıklarım</button>
+                        </div>
+
+                        <div class="tb-acc-pane is-active" id="acc-vadesiz">
+                            <div class="tb-acc-head">
+                                <div>
+                                    <div class="tb-acc-name">Vadesiz TL Hesabı</div>
+                                    <div class="tb-acc-branch">Kadıköy Şubesi · 0482-91034</div>
+                                </div>
+                                <button type="button" class="tb-eye-btn" onclick="toggleBalanceMask()" title="Bakiyeyi gizle/göster">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                            <div class="tb-balance-label">Kullanılabilir Bakiye</div>
+                            <div class="tb-balance mono" id="live-balance">42.850,00 ₺</div>
+                            <div class="tb-iban-row">
+                                <span class="mono">TR48 0006 7010 •••• 2910 34</span>
+                                <button type="button" class="tb-copy-btn" onclick="copyIban()">IBAN Kopyala</button>
+                            </div>
+                        </div>
+
+                        <div class="tb-acc-pane" id="acc-kart">
+                            <div class="tb-acc-head">
+                                <div>
+                                    <div class="tb-acc-name">Tosun World Platinum</div>
+                                    <div class="tb-acc-branch mono">4543 60•• •••• 7890</div>
+                                </div>
+                                <span class="tb-pill mono">1.480 Puan</span>
+                            </div>
+                            <div class="tb-balance-label">Güncel Dönem Borcu</div>
+                            <div class="tb-balance mono">4.120,00 ₺</div>
+                            <div class="tb-iban-row">
+                                <span>Kullanılabilir Limit</span>
+                                <strong class="mono">70.880,00 ₺</strong>
+                            </div>
+                        </div>
+
+                        <div class="tb-acc-pane" id="acc-varlik">
+                            <div class="tb-balance-label">Toplam Varlıklarım</div>
+                            <div class="tb-balance mono">128.450,00 ₺</div>
+                            <div class="tb-asset-bars">
+                                <div>
+                                    <div class="tb-asset-row"><span>Vadesiz TL</span><strong class="mono">42.850 ₺</strong></div>
+                                    <div class="tb-bar-track"><div class="tb-bar-fill" style="width:34%;"></div></div>
+                                </div>
+                                <div>
+                                    <div class="tb-asset-row"><span>Vadeli Mevduat</span><strong class="mono">65.000 ₺</strong></div>
+                                    <div class="tb-bar-track"><div class="tb-bar-fill" style="width:51%; background:#0B875B;"></div></div>
+                                </div>
+                                <div>
+                                    <div class="tb-asset-row"><span>Altın Hesabı (gr)</span><strong class="mono">20.600 ₺</strong></div>
+                                    <div class="tb-bar-track"><div class="tb-bar-fill" style="width:16%; background:#E2A83B;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (hasPendingApproval && Model != null)
+                    {
+                        <button type="button" class="tb-live-alert" onclick="switchTab('approvals')">
+                            <div>
+                                <strong>BiSweat 3D Onay Bekliyor</strong>
+                                <span>BiSweat Sportswear · <strong class="mono">@Model.TotalAmount.ToString("N2") ₺</strong></span>
+                            </div>
+                            <span class="tb-live-alert__cta">Onayla →</span>
+                        </button>
+                    }
+
+                    <div class="tb-quick-grid">
+                        <button type="button" class="tb-quick-btn" onclick="switchTab('transfer')">
+                            <span class="tb-quick-icon">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M17 3v18"/><path d="m10 18-3 3-3-3"/><path d="M7 21V3"/><path d="m14 6 3-3 3 3"/></svg>
+                            </span>
+                            <span>Para Transferi</span>
+                        </button>
+                        <button type="button" class="tb-quick-btn" onclick="switchTab('apply')">
+                            <span class="tb-quick-icon tb-quick-icon--gold">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" x2="12" y1="18" y2="12"/><line x1="9" x2="15" y1="15" y2="15"/></svg>
+                            </span>
+                            <span>Başvurular</span>
+                        </button>
+                        <button type="button" class="tb-quick-btn" onclick="switchTab('approvals')">
+                            <span class="tb-quick-icon">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                            </span>
+                            <span>3D Onaylar</span>
+                        </button>
+                        <button type="button" class="tb-quick-btn" onclick="switchTab('cards')">
+                            <span class="tb-quick-icon">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                            </span>
+                            <span>Kartlarım</span>
+                        </button>
+                    </div>
+
+                    <div class="tb-section-title">
+                        <h2>Sizin İçin Fırsatlar</h2>
+                        <button type="button" onclick="switchTab('apply')">Tümü →</button>
+                    </div>
+
+                    <div class="tb-offers">
+                        <button type="button" class="tb-offer-tile" onclick="openApplication('loan')">
+                            <small>Anında Ön Onay</small>
+                            <strong>250.000 ₺'ye Kadar Hızlı İhtiyaç Kredisi</strong>
+                            <span>Hemen Hesapla &amp; Başvur →</span>
+                        </button>
+                        <button type="button" class="tb-offer-tile tb-offer-tile--gold" onclick="openApplication('card')">
+                            <small>BiSweat Özel</small>
+                            <strong>Tosun World ile %10 Puan &amp; 6 Taksit</strong>
+                            <span>Kart Başvurusu Yap →</span>
+                        </button>
+                        <button type="button" class="tb-offer-tile" onclick="openApplication('deposit')">
+                            <small>Yüksek Getiri</small>
+                            <strong>%44 Hoş Geldin Vadeli Mevduat</strong>
+                            <span>Hesap Aç →</span>
+                        </button>
+                    </div>
+
+                    <div class="tb-section-title">
+                        <h2>Son Hareketler</h2>
+                        <span style="font-size:11.5px; color:#5A6D78;">Güncel</span>
+                    </div>
+
+                    <div class="tb-card">
+                        <div class="tb-tx-list" id="tb-tx-list">
+                            @if (Model != null && Model.Status is "Approved" or "Completed")
+                            {
+                                <div class="tb-tx-row">
+                                    <div class="tb-tx-ico tb-tx-ico--brand">BS</div>
+                                    <div>
+                                        <strong>BiSweat Sportswear</strong>
+                                        <small>3D Onaylı Harcama · Az önce</small>
+                                    </div>
+                                    <div class="tb-tx-amt mono">-@Model.TotalAmount.ToString("N2") ₺</div>
+                                </div>
+                            }
+                            <div class="tb-tx-row">
+                                <div class="tb-tx-ico tb-tx-ico--brand">BS</div>
+                                <div>
+                                    <strong>BiSweat Sportswear Studio</strong>
+                                    <small>Giyim &amp; Spor · Dün 16:40</small>
+                                </div>
+                                <div class="tb-tx-amt mono">-1.890,00 ₺</div>
+                            </div>
+                            <div class="tb-tx-row">
+                                <div class="tb-tx-ico">₺</div>
+                                <div>
+                                    <strong>FAST Gelen Transfer</strong>
+                                    <small>Maaş / Ödeme · 12 Ara</small>
+                                </div>
+                                <div class="tb-tx-amt tb-tx-amt--in mono">+15.000,00 ₺</div>
+                            </div>
+                            <div class="tb-tx-row">
+                                <div class="tb-tx-ico">SP</div>
+                                <div>
+                                    <strong>MACFit Spor Üyeliği</strong>
+                                    <small>Otomatik Ödeme · 10 Ara</small>
+                                </div>
+                                <div class="tb-tx-amt mono">-1.150,00 ₺</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 2: KARTLARIM ==================== -->
+            <section class="tb-panel @(activeTab == "cards" ? "is-active" : "")" data-panel="cards">
+                <header class="tb-hero-header tb-hero-header--compact">
+                    <div class="tb-topbar" style="margin-bottom:0;">
+                        <div class="tb-brand"><strong>Kartlarım</strong></div>
+                        <button type="button" class="tb-copy-btn" onclick="openApplication('card')">+ Yeni Kart</button>
+                    </div>
+                </header>
+
+                <div class="tb-body" style="margin-top:14px;">
+                    <div class="tb-vcard">
+                        <div class="tb-vcard__top">
+                            <span style="font-weight:800; font-size:15px;">Tosun World <span style="color:#E2A83B;">Platinum</span></span>
+                            <span class="mono" style="font-size:12px; opacity:0.85;">VISA</span>
+                        </div>
+                        <div class="tb-vcard__num mono">4543 6012 •••• 7890</div>
+                        <div class="tb-vcard__foot">
+                            <div>
+                                <div style="opacity:0.7; font-size:10px;">KART SAHİBİ</div>
+                                <strong>@customerName.ToUpperInvariant()</strong>
+                            </div>
+                            <div class="mono">08/29</div>
+                        </div>
+                    </div>
+
+                    <div class="tb-card">
+                        <div class="tb-asset-row"><span>Kullanılabilir Limit</span><strong class="mono">70.880,00 ₺</strong></div>
+                        <div class="tb-bar-track" style="height:8px; margin:8px 0;"><div class="tb-bar-fill" style="width:94%; background:#0B875B;"></div></div>
+                        <div class="tb-asset-row" style="color:#5A6D78; font-size:11.5px;">
+                            <span>Toplam Limit: 75.000 ₺</span>
+                            <span>Dönem Borcu: 4.120 ₺</span>
+                        </div>
+                    </div>
+
+                    <div class="tb-card">
+                        <div class="tb-section-title" style="margin:0 0 14px;"><h2>Kart Güvenlik Ayarları</h2></div>
+                        <div class="tb-switch-list">
+                            <label class="tb-switch-row">
+                                <div><strong>İnternet Alışverişi</strong><small>BiSweat ve tüm e-ticaret siteleri</small></div>
+                                <input type="checkbox" class="tb-toggle" checked onchange="showMiniToast('İnternet alışverişi ayarı güncellendi.')" />
+                            </label>
+                            <label class="tb-switch-row">
+                                <div><strong>3D Secure Mobil Onay</strong><small>Harcamalarda anlık Tosun Bank onayı</small></div>
+                                <input type="checkbox" class="tb-toggle" checked onchange="showMiniToast('3D Secure Mobil Onay tercihi güncellendi.')" />
+                            </label>
+                            <label class="tb-switch-row">
+                                <div><strong>Temassız Ödeme</strong><small>1.500 ₺ altına şifresiz hızlı ödeme</small></div>
+                                <input type="checkbox" class="tb-toggle" checked onchange="showMiniToast('Temassız ödeme ayarı güncellendi.')" />
+                            </label>
+                            <label class="tb-switch-row">
+                                <div><strong>Yurt Dışı Kullanım</strong><small>Döviz harcamalarına açık</small></div>
+                                <input type="checkbox" class="tb-toggle" onchange="showMiniToast('Yurt dışı kullanım ayarı güncellendi.')" />
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 3: BAŞVURULAR ==================== -->
+            <section class="tb-panel @(activeTab == "apply" ? "is-active" : "")" data-panel="apply">
+                <header class="tb-hero-header tb-hero-header--compact">
+                    <div class="tb-topbar" style="margin-bottom:4px;">
+                        <div class="tb-brand"><strong>Başvurular</strong></div>
+                        <span class="tb-pill mono">@applications.Count kayıt</span>
+                    </div>
+                    <p style="margin:0; font-size:12px; color:#B4D8DA;">Kredi, Tosun World Kart, Vadeli Hesap ve Sigorta başvurularınızı saniyeler içinde tamamlayın.</p>
+                </header>
+
+                <div class="tb-body" style="margin-top:14px;">
+                    @if (TempData["BankToast"] != null)
+                    {
+                        <div class="tb-toast-banner">@TempData["BankToast"]</div>
+                    }
+
+                    <div class="tb-apply-grid">
+                        <button type="button" class="tb-apply-tile is-selected" data-app-kind="loan" onclick="selectAppKind('loan', this)">
+                            <strong>İhtiyaç Kredisi</strong>
+                            <span>250.000 ₺'ye kadar anında</span>
+                        </button>
+                        <button type="button" class="tb-apply-tile" data-app-kind="card" onclick="selectAppKind('card', this)">
+                            <strong>Tosun World Kart</strong>
+                            <span>Aidatsız / Platinum seçenek</span>
+                        </button>
+                        <button type="button" class="tb-apply-tile" data-app-kind="deposit" onclick="selectAppKind('deposit', this)">
+                            <strong>Vadeli Mevduat</strong>
+                            <span>%44 hoş geldin faizi</span>
+                        </button>
+                        <button type="button" class="tb-apply-tile" data-app-kind="kmh" onclick="selectAppKind('kmh', this)">
+                            <strong>Esnek Hesap / Sigorta</strong>
+                            <span>KMH limiti &amp; koruma</span>
+                        </button>
+                    </div>
+
+                    <div class="tb-card">
+                        <!-- 1. İHTİYAÇ KREDİSİ -->
+                        <form asp-controller="MobilOnay" asp-action="SubmitApplication" method="post" class="tb-apply-form is-active" id="form-loan">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productType" value="Hızlı İhtiyaç Kredisi" />
+                            <input type="hidden" name="returnToken" value="@requestedToken" />
+
+                            <div class="tb-field">
+                                <label>Başvuran Ad Soyad</label>
+                                <input type="text" name="applicantName" value="@customerName" class="tb-input" required />
+                            </div>
+                            <div class="tb-field">
+                                <label><span>Kredi Tutarı</span><strong class="mono" id="loan-amt-lbl">50.000 ₺</strong></label>
+                                <input type="range" name="requestedAmount" id="loan-amt" min="10000" max="250000" step="5000" value="50000" class="tb-range" oninput="calcLoan()" />
+                            </div>
+                            <div class="tb-field">
+                                <label>Vade Seçimi</label>
+                                <div class="tb-vade-pills">
+                                    <label class="tb-vade-pill"><input type="radio" name="termMonths" value="6" onchange="calcLoan()" /><span>6 Ay</span></label>
+                                    <label class="tb-vade-pill"><input type="radio" name="termMonths" value="12" checked onchange="calcLoan()" /><span>12 Ay</span></label>
+                                    <label class="tb-vade-pill"><input type="radio" name="termMonths" value="24" onchange="calcLoan()" /><span>24 Ay</span></label>
+                                    <label class="tb-vade-pill"><input type="radio" name="termMonths" value="36" onchange="calcLoan()" /><span>36 Ay</span></label>
+                                </div>
+                            </div>
+                            <div class="tb-calc-box">
+                                <div><span>Örnek Aylık Oran</span><strong class="mono">%3,49</strong></div>
+                                <div><span>Tahmini Aylık Taksit</span><strong class="mono" id="loan-monthly">5.170,12 ₺</strong></div>
+                                <div><span>Toplam Geri Ödeme</span><strong class="mono" id="loan-total">62.041,44 ₺</strong></div>
+                            </div>
+                            <button type="submit" class="tb-btn tb-btn--approve">Kredi Başvurusunu Gönder</button>
+                        </form>
+
+                        <!-- 2. KREDİ KARTI -->
+                        <form asp-controller="MobilOnay" asp-action="SubmitApplication" method="post" class="tb-apply-form" id="form-card">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productType" value="Tosun World Kredi Kartı" />
+                            <input type="hidden" name="returnToken" value="@requestedToken" />
+
+                            <div class="tb-field">
+                                <label>Kart Üzerindeki İsim</label>
+                                <input type="text" name="applicantName" value="@customerName" class="tb-input" required />
+                            </div>
+                            <div class="tb-field">
+                                <label>Kart Tipi</label>
+                                <select name="extraOption" class="tb-select">
+                                    <option value="Tosun World Platinum Kart">Tosun World Platinum (BiSweat %10 Puan)</option>
+                                    <option value="Tosun World Gold Kart">Tosun World Gold (6 Taksit Avantajı)</option>
+                                    <option value="Tosun Eco Aidatsız Kart">Tosun Eco (Ömür Boyu Aidatsız)</option>
+                                </select>
+                            </div>
+                            <div class="tb-field">
+                                <label><span>Talep Edilen Limit</span><strong class="mono" id="card-lim-lbl">60.000 ₺</strong></label>
+                                <input type="range" name="requestedAmount" min="20000" max="150000" step="5000" value="60000" class="tb-range" oninput="document.getElementById('card-lim-lbl').textContent = Number(this.value).toLocaleString('tr-TR') + ' ₺'" />
+                            </div>
+                            <button type="submit" class="tb-btn tb-btn--approve">Kredi Kartı Başvurusu Yap</button>
+                        </form>
+
+                        <!-- 3. VADELİ MEVDUAT -->
+                        <form asp-controller="MobilOnay" asp-action="SubmitApplication" method="post" class="tb-apply-form" id="form-deposit">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productType" value="Vadeli Mevduat Hesabı" />
+                            <input type="hidden" name="returnToken" value="@requestedToken" />
+
+                            <div class="tb-field">
+                                <label>Hesap Sahibi</label>
+                                <input type="text" name="applicantName" value="@customerName" class="tb-input" required />
+                            </div>
+                            <div class="tb-field">
+                                <label><span>Yatırılacak Tutar</span><strong class="mono" id="dep-amt-lbl">40.000 ₺</strong></label>
+                                <input type="range" name="requestedAmount" id="dep-amt" min="5000" max="250000" step="5000" value="40000" class="tb-range" oninput="calcDeposit()" />
+                            </div>
+                            <div class="tb-field">
+                                <label>Vade Süresi (Gün)</label>
+                                <div class="tb-vade-pills">
+                                    <label class="tb-vade-pill"><input type="radio" name="termMonths" value="32" checked onchange="calcDeposit()" /><span>32 Gün</span></label>
+                                    <label class="tb-vade-pill"><input type="radio" name="termMonths" value="46" onchange="calcDeposit()" /><span>46 Gün</span></label>
+                                    <label class="tb-vade-pill"><input type="radio" name="termMonths" value="92" onchange="calcDeposit()" /><span>92 Gün</span></label>
+                                    <label class="tb-vade-pill"><input type="radio" name="termMonths" value="181" onchange="calcDeposit()" /><span>181 Gün</span></label>
+                                </div>
+                            </div>
+                            <div class="tb-calc-box">
+                                <div><span>Hoş Geldin Yıllık Oranı</span><strong class="mono">%44,00</strong></div>
+                                <div><span>Vade Sonu Net Getiri</span><strong class="mono" id="dep-net" style="color:#0B875B;">+1.388,71 ₺</strong></div>
+                            </div>
+                            <button type="submit" class="tb-btn tb-btn--approve">Vadeli Hesabı Hemen Aç</button>
+                        </form>
+
+                        <!-- 4. ESNEK HESAP / SİGORTA -->
+                        <form asp-controller="MobilOnay" asp-action="SubmitApplication" method="post" class="tb-apply-form" id="form-kmh">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="returnToken" value="@requestedToken" />
+
+                            <div class="tb-field">
+                                <label>Başvuru Türü</label>
+                                <select name="productType" class="tb-select">
+                                    <option value="Esnek Hesap (KMH)">Esnek Hesap (KMH Limiti)</option>
+                                    <option value="Tosun Sporcu & Seyahat Sigortası">Tosun Sporcu &amp; Seyahat Sigortası</option>
+                                </select>
+                            </div>
+                            <div class="tb-field">
+                                <label>Ad Soyad</label>
+                                <input type="text" name="applicantName" value="@customerName" class="tb-input" required />
+                            </div>
+                            <div class="tb-field">
+                                <label><span>Talep Tutarı / Limit</span><strong class="mono" id="kmh-lbl">15.000 ₺</strong></label>
+                                <input type="range" name="requestedAmount" min="1500" max="50000" step="500" value="15000" class="tb-range" oninput="document.getElementById('kmh-lbl').textContent = Number(this.value).toLocaleString('tr-TR') + ' ₺'" />
+                            </div>
+                            <input type="hidden" name="extraOption" value="Standart Koruma Paketi" />
+                            <button type="submit" class="tb-btn tb-btn--approve">Başvuruyu Tamamla</button>
+                        </form>
+                    </div>
+
+                    <div class="tb-section-title">
+                        <h2>Başvurularım (@applications.Count)</h2>
+                    </div>
+
+                    <div class="tb-card" style="display:grid; gap:10px;">
+                        @if (applications.Count == 0)
+                        {
+                            <p style="margin:0; font-size:13px; color:#5A6D78;">Henüz başvurunuz bulunmuyor.</p>
+                        }
+                        else
+                        {
+                            @foreach (var app in applications)
+                            {
+                                var isCanceled = app.Status == "İptal Edildi";
+                                <div class="tb-app-item">
+                                    <div class="tb-app-item__top">
+                                        <strong>@app.ProductType</strong>
+                                        <span class="tb-pill @(isCanceled ? "tb-pill--cancel" : "")">@app.Status</span>
+                                    </div>
+                                    <small>@app.Summary</small>
+                                    <div class="tb-app-item__top">
+                                        <small class="mono">@app.ApplicationNumber · @app.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                                        @if (!isCanceled && app.Status != "Onaylandı")
+                                        {
+                                            <form asp-controller="MobilOnay" asp-action="CancelApplication" method="post" style="display:inline;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@app.Id" />
+                                                <input type="hidden" name="returnToken" value="@requestedToken" />
+                                                <button type="submit" class="tb-app-cancel">İptal Et</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 4: 3D ONAYLAR ==================== -->
+            <section class="tb-panel @(activeTab == "approvals" ? "is-active" : "")" data-panel="approvals">
+                <header class="tb-hero-header tb-hero-header--compact">
+                    <div class="tb-topbar" style="margin-bottom:4px;">
+                        <div class="tb-brand"><strong>3D Secure Onaylar</strong></div>
+                        @if (hasPendingApproval)
+                        {
+                            <span class="tb-pill mono" id="tb-timer">@($"{remainingSeconds / 60:D2}:{remainingSeconds % 60:D2}")</span>
+                        }
+                    </div>
+                    <p style="margin:0; font-size:12px; color:#B4D8DA;">BiSweat ve diğer üye işyeri internet harcamalarınızı buradan onaylayın.</p>
+                </header>
+
+                <div class="tb-body" style="margin-top:14px;">
+                    <div class="tb-card">
+                        @if (Model == null)
+                        {
+                            <div class="tb-result">
+                                <div class="tb-result__badge tb-result__badge--ok">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                                </div>
+                                <h2>Bekleyen Onayınız Yok</h2>
+                                <p>BiSweat mağazasından kart ile ödeme başlattığınızda 3D Secure onay isteğiniz anında burada görünür.</p>
+                                <a asp-controller="Shop" asp-action="Index" target="_blank" class="tb-btn tb-btn--primary" style="text-decoration:none;">BiSweat Mağazasına Git</a>
+                            </div>
+                        }
+                        else if (Model.Status == "Pending")
+                        {
+                            <div class="tb-merchant-head">
+                                <div class="tb-merchant-icon">
+                                    <svg width="24" height="24" viewBox="0 0 36 36" fill="none"><path d="M10 9.5H19.8C23.2 9.5 25.4 11.2 25.4 14.1C25.4 16 24.3 17.3 22.5 17.9C24.8 18.4 26.2 20 26.2 22.3C26.2 25.5 23.7 27.2 20 27.2H10V9.5Z" fill="#FFFFFF"/><path d="M26.5 9.5L29.5 9.5L27.2 14.2L24.2 14.2L26.5 9.5Z" fill="#E8451E"/></svg>
+                                </div>
+                                <div style="font-weight:800; font-size:14px;">BiSweat Sportswear Studio</div>
+                                <div style="font-size:12px; color:#5A6D78;">İnternet Alışverişi · 3D Secure</div>
+                                <div class="tb-amount mono">@Model.TotalAmount.ToString("N2") ₺</div>
+                            </div>
+
+                            <div class="tb-rows">
+                                <div class="tb-row"><span>Kart</span><strong class="mono">Tosun @Model.CardBrand •••• @Model.CardLast4</strong></div>
+                                <div class="tb-row"><span>Kart Sahibi</span><strong>@Model.CardHolderName</strong></div>
+                                <div class="tb-row"><span>Ödeme Şekli</span><strong>@installmentLabel</strong></div>
+                                <div class="tb-row"><span>İşlem Kodu</span><strong class="mono">@Model.TransactionId</strong></div>
+                            </div>
+
+                            <div class="tb-biometric">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                                <span>Tosun Bank Biyometrik Onay Hazır</span>
+                            </div>
+
+                            <form asp-controller="MobilOnay" asp-action="Decide" asp-route-token="@Model.Token" method="post" class="tb-actions">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" name="decision" value="approve" class="tb-btn tb-btn--approve">İşlemi Onayla (@Model.TotalAmount.ToString("N2") ₺)</button>
+                                <button type="submit" name="decision" value="reject" class="tb-btn tb-btn--reject">İşlemi Reddet</button>
+                            </form>
+                        }
+                        else if (Model.Status is "Approved" or "Completed")
+                        {
+                            <div class="tb-result">
+                                <div class="tb-result__badge tb-result__badge--ok">
+                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7"><polyline points="20 6 9 17 4 12"/></svg>
+                                </div>
+                                <h2>Ödeme Onaylandı</h2>
+                                <p><strong>BiSweat Sportswear Studio</strong> işyerindeki <strong class="mono">@Model.TotalAmount.ToString("N2") ₺</strong> tutarındaki harcamanız onaylandı. Mağaza ekranınız otomatik olarak güncellendi.</p>
+                                <button type="button" class="tb-btn tb-btn--primary" onclick="switchTab('home')">Ana Sayfaya Dön</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="tb-result">
+                                <div class="tb-result__badge tb-result__badge--err">
+                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                                </div>
+                                <h2>@(Model.Status == "Expired" ? "Onay Süresi Doldu" : "İşlem Reddedildi")</h2>
+                                <p>Kartınızdan herhangi bir tutar çekilmedi.</p>
+                                <button type="button" class="tb-btn tb-btn--primary" onclick="switchTab('home')">Ana Sayfaya Dön</button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 5: PARA TRANSFERİ (FAST) ==================== -->
+            <section class="tb-panel @(activeTab == "transfer" ? "is-active" : "")" data-panel="transfer">
+                <header class="tb-hero-header tb-hero-header--compact">
+                    <div class="tb-topbar" style="margin-bottom:4px;">
+                        <div class="tb-brand"><strong>FAST / Havale Transfer</strong></div>
+                        <span class="tb-pill">7/24 Anında</span>
+                    </div>
+                    <p style="margin:0; font-size:12px; color:#B4D8DA;">Vadesiz TL hesabınızdan masrafsız FAST para transferi gönderin.</p>
+                </header>
+
+                <div class="tb-body" style="margin-top:14px;">
+                    <form class="tb-card" style="display:grid; gap:13px;" onsubmit="sendFastTransfer(event)">
+                        <div class="tb-field">
+                            <label>Alıcı Ad Soyad</label>
+                            <input type="text" id="tr-name" class="tb-input" placeholder="Örn: Selin Demirtaş" required />
+                        </div>
+                        <div class="tb-field">
+                            <label>Alıcı IBAN</label>
+                            <input type="text" id="tr-iban" class="tb-input mono" value="TR62 0006 7010 0000 0019 8842 10" required />
+                        </div>
+                        <div class="tb-field">
+                            <label>Tutar (₺)</label>
+                            <input type="number" id="tr-amt" class="tb-input mono" min="1" max="42850" step="10" placeholder="500" required />
+                        </div>
+                        <div class="tb-field">
+                            <label>Açıklama</label>
+                            <input type="text" id="tr-note" class="tb-input" placeholder="Örn: Ortak sipariş ödemesi" />
+                        </div>
+                        <button type="submit" class="tb-btn tb-btn--approve">FAST ile Gönder</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <div class="tb-mini-toast" id="tb-mini-toast" hidden></div>
+
+        <nav class="tb-tabbar" aria-label="Tosun Bank Alt Menü">
+            <button type="button" class="tb-tab @(activeTab == "home" ? "is-active" : "")" data-tab="home" onclick="switchTab('home')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <span>Ana Sayfa</span>
+            </button>
+            <button type="button" class="tb-tab @(activeTab == "cards" ? "is-active" : "")" data-tab="cards" onclick="switchTab('cards')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                <span>Kartlarım</span>
+            </button>
+            <button type="button" class="tb-tab @(activeTab == "apply" ? "is-active" : "")" data-tab="apply" onclick="switchTab('apply')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" x2="12" y1="18" y2="12"/><line x1="9" x2="15" y1="15" y2="15"/></svg>
+                <span>Başvurular</span>
+            </button>
+            <button type="button" class="tb-tab @(activeTab == "approvals" ? "is-active" : "")" data-tab="approvals" onclick="switchTab('approvals')">
+                @if (hasPendingApproval)
+                {
+                    <span class="tb-tab__badge">1</span>
+                }
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Onaylar</span>
+            </button>
+            <button type="button" class="tb-tab @(activeTab == "transfer" ? "is-active" : "")" data-tab="transfer" onclick="switchTab('transfer')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3v18"/><path d="m10 18-3 3-3-3"/><path d="M7 21V3"/><path d="m14 6 3-3 3 3"/></svg>
+                <span>Transfer</span>
+            </button>
+        </nav>
+        <div class="tb-homebar" aria-hidden="true"></div>
+    </div>
+
+    <script>
+        let currentBalance = 42850.00;
+        let balanceHidden = false;
+        let toastTimer = null;
+
+        function showMiniToast(msg) {
+            const t = document.getElementById('tb-mini-toast');
+            t.textContent = msg;
+            t.hidden = false;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.hidden = true, 2600);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tb-panel').forEach(p => p.classList.toggle('is-active', p.dataset.panel === tabName));
+            document.querySelectorAll('.tb-tab').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tabName));
+            document.getElementById('tb-scroll').scrollTop = 0;
+        }
+
+        function switchAccPane(paneId, btn) {
+            btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            document.querySelectorAll('.tb-acc-pane').forEach(p => p.classList.toggle('is-active', p.id === paneId));
+        }
+
+        function renderBalance() {
+            const el = document.getElementById('live-balance');
+            el.textContent = balanceHidden
+                ? '•••••• ₺'
+                : currentBalance.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+        }
+
+        function toggleBalanceMask() {
+            balanceHidden = !balanceHidden;
+            renderBalance();
+        }
+
+        function copyIban() {
+            navigator.clipboard?.writeText('TR480006701000000048291034').catch(() => {});
+            showMiniToast('IBAN panoya kopyalandı.');
+        }
+
+        function selectAppKind(kind, btn) {
+            document.querySelectorAll('.tb-apply-tile').forEach(t => t.classList.remove('is-selected'));
+            if (btn) btn.classList.add('is-selected');
+            document.querySelectorAll('.tb-apply-form').forEach(f => f.classList.toggle('is-active', f.id === 'form-' + kind));
+        }
+
+        function openApplication(kind) {
+            switchTab('apply');
+            const tile = document.querySelector(`.tb-apply-tile[data-app-kind="${kind}"]`);
+            selectAppKind(kind, tile);
+        }
+
+        function calcLoan() {
+            const amt = Number(document.getElementById('loan-amt').value || 50000);
+            const termEl = document.querySelector('#form-loan input[name="termMonths"]:checked');
+            const months = Number(termEl ? termEl.value : 12);
+            const r = 0.0349;
+            const factor = Math.pow(1 + r, months);
+            const monthly = amt * (r * factor) / (factor - 1);
+            const total = monthly * months;
+            document.getElementById('loan-amt-lbl').textContent = amt.toLocaleString('tr-TR') + ' ₺';
+            document.getElementById('loan-monthly').textContent = monthly.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+            document.getElementById('loan-total').textContent = total.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+        }
+
+        function calcDeposit() {
+            const amt = Number(document.getElementById('dep-amt').value || 40000);
+            const dayEl = document.querySelector('#form-deposit input[name="termMonths"]:checked');
+            const days = Number(dayEl ? dayEl.value : 32);
+            const net = amt * 0.44 * (days / 365) * 0.90;
+            document.getElementById('dep-amt-lbl').textContent = amt.toLocaleString('tr-TR') + ' ₺';
+            document.getElementById('dep-net').textContent = '+' + net.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+        }
+
+        function sendFastTransfer(e) {
+            e.preventDefault();
+            const name = document.getElementById('tr-name').value.trim();
+            const amt = Number(document.getElementById('tr-amt').value || 0);
+            if (amt <= 0 || amt > currentBalance) {
+                showMiniToast('Yetersiz bakiye veya geçersiz tutar.');
+                return;
+            }
+            currentBalance -= amt;
+            renderBalance();
+
+            const list = document.getElementById('tb-tx-list');
+            const row = document.createElement('div');
+            row.className = 'tb-tx-row';
+            row.innerHTML = `<div class="tb-tx-ico">FT</div><div><strong>${name}</strong><small>FAST Giden Transfer · Az önce</small></div><div class="tb-tx-amt mono">-${amt.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</div>`;
+            list.prepend(row);
+
+            e.target.reset();
+            showMiniToast(`${name} hesabına ${amt.toLocaleString('tr-TR')} ₺ FAST gönderildi.`);
+            switchTab('home');
+        }
+
+        calcLoan();
+        calcDeposit();
+
+        const hasPending = @(hasPendingApproval ? "true" : "false");
+        let rem = @remainingSeconds;
+        if (hasPending) {
+            const timerEl = document.getElementById('tb-timer');
+            setInterval(() => {
+                if (!timerEl || rem <= 0) return;
+                rem--;
+                timerEl.textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+                if (rem === 0) location.reload();
+            }, 1000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+@model List<CustomerUser>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Kayıtlı Üyeler (CRM)";
+    var stats = ViewBag.OrderStats as Dictionary<string, (int Count, decimal Total)> ?? new();
+}
+
+<section class="adm-panel">
+    <div class="adm-panel__head">
+        <h2>Mağaza Üyeleri &amp; Müşteri CRM</h2>
+        <span class="bs-mono">@Model.Count üye</span>
+    </div>
+
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th>Ad Soyad</th>
+                    <th>E-posta</th>
+                    <th>Konum</th>
+                    <th>Sipariş / Harcama</th>
+                    <th>Kayıt Tarihi</th>
+                    <th>CRM</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    var key = user.Email.ToLowerInvariant();
+                    var hasStats = stats.TryGetValue(key, out var st);
+                    <tr>
+                        <td>
+                            <strong>@user.FullName</strong>
+                            <small class="adm-muted bs-mono">@(string.IsNullOrWhiteSpace(user.Phone) ? "Telefon yok" : user.Phone)</small>
+                        </td>
+                        <td class="bs-mono">@user.Email</td>
+                        <td>@(string.IsNullOrWhiteSpace(user.City) ? "-" : $"{user.District} / {user.City}")</td>
+                        <td class="bs-mono">
+                            @if (hasStats)
+                            {
+                                <strong>@st.Total.ToString("N0") ₺</strong>
+                                <small class="adm-muted">@st.Count sipariş</small>
+                            }
+                            else
+                            {
+                                <span class="adm-muted">0 sipariş</span>
+                            }
+                        </td>
+                        <td class="bs-mono">@user.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                        <td>
+                            <a asp-controller="Admin" asp-action="UserDetail" asp-route-id="@user.Id" class="bs-btn bs-btn--dark bs-btn--sm">Profil &amp; Geçmiş</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

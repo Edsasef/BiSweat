@@ -1,0 +1,81 @@
+@model List<BankApplication>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Tosun Bank Başvuruları";
+    var statuses = ViewBag.Statuses as string[] ?? Array.Empty<string>();
+    string? selected = ViewBag.SelectedStatus;
+}
+
+<section class="adm-panel">
+    <div class="adm-panel__head">
+        <h2>Tosun Bank Mobil Başvuru Yönetimi</h2>
+        <a asp-controller="MobilOnay" asp-action="Index" target="_blank" class="bs-btn bs-btn--dark bs-btn--sm">Tosun Bank Mobil'i Aç ↗</a>
+    </div>
+
+    <div class="adm-status-tabs">
+        <a asp-controller="Admin" asp-action="BankApplications" class="adm-tab @(string.IsNullOrEmpty(selected) ? "is-active" : "")">Tümü (@Model.Count)</a>
+        @foreach (var st in statuses)
+        {
+            <a asp-controller="Admin" asp-action="BankApplications" asp-route-status="@st" class="adm-tab @(selected == st ? "is-active" : "")">@st</a>
+        }
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <p class="adm-muted">Bu filtrede Tosun Bank başvurusu bulunamadı.</p>
+    }
+    else
+    {
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th>Başvuru No</th>
+                        <th>Ürün / Tip</th>
+                        <th>Başvuru Sahibi</th>
+                        <th>Tutar / Vade</th>
+                        <th>Durum</th>
+                        <th>Tarih</th>
+                        <th>Karar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var app in Model)
+                    {
+                        var pillClass = app.Status switch
+                        {
+                            "Onaylandı" or "Ön Onaylı" => "bs-status--aktif",
+                            "Reddedildi" or "İptal" => "bs-status--iptal",
+                            _ => "bs-status--beklemede"
+                        };
+                        <tr>
+                            <td class="bs-mono"><strong>@app.ApplicationNumber</strong></td>
+                            <td>
+                                <strong>@app.ProductType</strong>
+                                @if (!string.IsNullOrWhiteSpace(app.Summary))
+                                {
+                                    <small class="adm-muted">@app.Summary</small>
+                                }
+                            </td>
+                            <td>@app.ApplicantName</td>
+                            <td class="bs-mono">
+                                <strong>@app.RequestedAmount.ToString("N0") ₺</strong>
+                                <small class="adm-muted">@(app.TermMonths > 0 ? $"{app.TermMonths} Ay · {app.MonthlyInstallment:N0} ₺/ay" : "Limit / Hesap")</small>
+                            </td>
+                            <td><span class="bs-status-pill @pillClass">@app.Status</span></td>
+                            <td class="bs-mono">@app.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                <form asp-controller="Admin" asp-action="UpdateBankApplicationStatus" method="post" class="adm-bank-actions">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@app.Id" />
+                                    <button type="submit" name="status" value="Onaylandı" class="bs-btn bs-btn--dark bs-btn--sm">Onayla</button>
+                                    <button type="submit" name="status" value="Reddedildi" class="bs-btn bs-btn--outline bs-btn--sm">Reddet</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

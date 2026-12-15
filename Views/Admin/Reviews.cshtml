@@ -1,0 +1,58 @@
+@model List<ProductReview>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Ürün Yorumları";
+}
+
+<section class="adm-panel">
+    <div class="adm-panel__head">
+        <h2>Müşteri Değerlendirmeleri</h2>
+        <span class="bs-mono">@Model.Count yorum</span>
+    </div>
+
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th>Ürün</th>
+                    <th>Müşteri</th>
+                    <th>Puan / Kalıp</th>
+                    <th>Yorum</th>
+                    <th>Durum</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td><strong>@(r.Product?.Name ?? $"#{r.ProductId}")</strong></td>
+                        <td>
+                            <div><strong>@r.CustomerName</strong> @(r.IsVerifiedBuyer ? "✓" : "")</div>
+                            <small class="adm-muted">@r.CustomerEmail</small>
+                        </td>
+                        <td>
+                            <div style="color:#E8451E;">@(new string('★', r.Rating))</div>
+                            <small class="adm-muted">@r.FitFeedback</small>
+                        </td>
+                        <td style="max-width:340px;">@r.Comment</td>
+                        <td>
+                            <form asp-controller="Admin" asp-action="ToggleReview" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <button type="submit" class="bs-status-pill @(r.IsApproved ? "bs-status--aktif" : "bs-status--pasif")">@(r.IsApproved ? "Yayında" : "Gizli")</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form asp-controller="Admin" asp-action="DeleteReview" method="post" onsubmit="return confirm('Yorumu silmek istiyor musunuz?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <button type="submit" class="adm-link adm-link--danger">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

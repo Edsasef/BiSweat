@@ -1,0 +1,384 @@
+@model PaymentApprovalSession
+@{
+    Layout = null;
+    string mobileUrl = ViewBag.MobileUrl ?? $"/MobilOnay/{Model.Token}";
+    string localMobileUrl = ViewBag.LocalMobileUrl ?? $"/MobilOnay/{Model.Token}";
+    string qrSvg = ViewBag.QrSvg ?? string.Empty;
+    var installmentLabel = Model.Installments > 1 ? $"{Model.Installments} Taksit" : "Tek Çekim";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tosun Bank Mobil Onay — BiSweat Güvenli Ödeme Portalı</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/payment-portal.css" asp-append-version="true" />
+    <style>
+        .wait-shell {
+            max-width: 880px;
+            margin-inline: auto;
+        }
+        .wait-card {
+            background: #FFFFFF;
+            border: 1px solid var(--pay-border);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 14px 40px rgba(15, 23, 42, 0.08);
+        }
+        .wait-banner {
+            background: linear-gradient(120deg, #083335 0%, #0E4D4F 100%);
+            color: #FFFFFF;
+            padding: 22px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .wait-bank-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .wait-bank-brand strong {
+            display: block;
+            font-size: 19px;
+            letter-spacing: -0.01em;
+        }
+        .wait-bank-brand span {
+            font-size: 12.5px;
+            color: #B4D7D8;
+        }
+        .wait-live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .wait-pulse {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #E2A83B;
+            box-shadow: 0 0 0 0 rgba(226, 168, 59, 0.7);
+            animation: waitPulse 1.5s infinite;
+        }
+        @@keyframes waitPulse {
+            0% { box-shadow: 0 0 0 0 rgba(226, 168, 59, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(226, 168, 59, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(226, 168, 59, 0); }
+        }
+        .wait-body {
+            display: grid;
+            grid-template-columns: 270px minmax(0, 1fr);
+            gap: 32px;
+            padding: 30px;
+            align-items: center;
+        }
+        .wait-qr-box {
+            background: #F8FAFC;
+            border: 1.5px solid var(--pay-border);
+            border-radius: 16px;
+            padding: 18px;
+            text-align: center;
+        }
+        .wait-qr-svg {
+            background: #FFFFFF;
+            border-radius: 12px;
+            padding: 10px;
+            display: inline-block;
+            border: 1px solid #E2E8F0;
+            margin-bottom: 12px;
+        }
+        .wait-qr-svg svg {
+            width: 196px;
+            height: 196px;
+            display: block;
+        }
+        .wait-qr-caption {
+            font-size: 12.5px;
+            color: var(--pay-muted);
+            margin: 0;
+        }
+        .wait-qr-url {
+            margin-top: 8px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: #EEF2F6;
+            font-size: 11px;
+            color: #334155;
+            word-break: break-all;
+        }
+        .wait-info h1 {
+            margin: 0 0 8px;
+            font-size: 24px;
+            line-height: 1.2;
+        }
+        .wait-info > p {
+            margin: 0 0 20px;
+            color: var(--pay-muted);
+            font-size: 14.5px;
+        }
+        .wait-summary {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+        .wait-summary > div {
+            background: #F8FAFC;
+            border: 1px solid var(--pay-border);
+            border-radius: 11px;
+            padding: 11px 13px;
+        }
+        .wait-summary small {
+            display: block;
+            font-size: 11.5px;
+            color: var(--pay-muted);
+            margin-bottom: 2px;
+        }
+        .wait-summary strong {
+            font-size: 14px;
+        }
+        .wait-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .wait-open-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 13px 20px;
+            border-radius: 12px;
+            background: #0B3B3C;
+            color: #FFFFFF;
+            font-weight: 700;
+            font-size: 14px;
+            text-decoration: none;
+            transition: background 0.16s ease, transform 0.16s ease;
+        }
+        .wait-open-btn:hover {
+            background: #0F5254;
+            transform: translateY(-1px);
+        }
+        .wait-retry-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 12px 18px;
+            border-radius: 12px;
+            border: 1.5px solid var(--pay-border);
+            background: #FFFFFF;
+            color: var(--pay-ink);
+            font-weight: 600;
+            font-size: 13.5px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .wait-status-panel {
+            padding: 36px 28px;
+            text-align: center;
+        }
+        .wait-status-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .wait-status-icon--ok { background: #E7F7F0; color: #0E875C; }
+        .wait-status-icon--err { background: #FDECEC; color: #C42B2B; }
+        @@media (max-width: 760px) {
+            .wait-body { grid-template-columns: 1fr; text-align: center; }
+            .wait-summary { grid-template-columns: 1fr; text-align: left; }
+            .wait-actions { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <header class="pay-header">
+        <div class="pay-wrap pay-header__inner">
+            <div class="pay-brand">
+                <svg width="34" height="34" viewBox="0 0 36 36" fill="none"><rect x="1.5" y="1.5" width="33" height="33" rx="8" fill="#1E293B" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/><path d="M10 9.5H19.8C23.2 9.5 25.4 11.2 25.4 14.1C25.4 16 24.3 17.3 22.5 17.9C24.8 18.4 26.2 20 26.2 22.3C26.2 25.5 23.7 27.2 20 27.2H10V9.5Z" fill="#FFFFFF"/><path d="M26.5 9.5L29.5 9.5L27.2 14.2L24.2 14.2L26.5 9.5Z" fill="#E8451E"/></svg>
+                <div class="pay-brand__title">
+                    <strong>BiSweat Güvenli Ödeme Portalı</strong>
+                    <span>3D Secure Mobil Doğrulama Köprüsü</span>
+                </div>
+            </div>
+            <div class="pay-header__meta">
+                <span class="pay-ssl-badge">256-Bit SSL Şifreli</span>
+                <span class="pay-timer mono" id="wait-timer">05:00</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="pay-main">
+        <div class="pay-wrap wait-shell">
+            <div class="wait-card">
+                <div class="wait-banner">
+                    <div class="wait-bank-brand">
+                        <svg width="40" height="40" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+                            <rect width="44" height="44" rx="12" fill="#062425" stroke="rgba(226,168,59,0.45)" stroke-width="1.5"/>
+                            <path d="M10 15C12.2 11.4 15.8 10.5 18.4 13.2H25.6C28.2 10.5 31.8 11.4 34 15C31.2 14.8 29.4 15.8 28.4 17.8H24.6V32.5H19.4V17.8H15.6C14.6 15.8 12.8 14.8 10 15Z" fill="#E2A83B"/>
+                        </svg>
+                        <div>
+                            <strong>Tosun Bank Mobil Onay</strong>
+                            <span>İşlem Kodu: <span class="mono">@Model.TransactionId</span></span>
+                        </div>
+                    </div>
+                    <div class="wait-live-pill" id="live-status-pill">
+                        <span class="wait-pulse"></span>
+                        <span>Mobil Onay Bekleniyor</span>
+                    </div>
+                </div>
+
+                <div class="wait-body" id="state-pending">
+                    <div class="wait-qr-box">
+                        <div class="wait-qr-svg">@Html.Raw(qrSvg)</div>
+                        <p class="wait-qr-caption">Aynı Wi-Fi ağındaki telefonunuzun kamerasıyla QR kodu okutun.</p>
+                        <div class="wait-qr-url mono">@mobileUrl</div>
+                    </div>
+
+                    <div class="wait-info">
+                        <h1>Tosun Bank Mobil'den Onaylayın</h1>
+                        <p>
+                            Ödemenizi tamamlamak için telefonunuzla QR kodu okutabilir veya tek ekranda demo yapmak için aşağıdaki butonla <strong>Tosun Bank Mobil</strong> uygulamasını yan sekmede açabilirsiniz. Onay verdiğiniz anda bu ekran otomatik olarak tamamlanacaktır.
+                        </p>
+
+                        <div class="wait-summary">
+                            <div>
+                                <small>Ödenecek Tutar</small>
+                                <strong class="mono" style="font-size:17px; color:#0B3B3C;">@Model.TotalAmount.ToString("N2") ₺</strong>
+                            </div>
+                            <div>
+                                <small>Üye İşyeri</small>
+                                <strong>BiSweat Sportswear</strong>
+                            </div>
+                            <div>
+                                <small>Kart</small>
+                                <strong class="mono">@Model.CardBrand •••• @Model.CardLast4</strong>
+                            </div>
+                            <div>
+                                <small>Ödeme Planı</small>
+                                <strong>@installmentLabel</strong>
+                            </div>
+                        </div>
+
+                        <div class="wait-actions">
+                            <a href="@localMobileUrl" target="_blank" rel="noopener" class="wait-open-btn" onclick="window.open(this.href, 'TosunBankMobil', 'width=440,height=840,noopener'); return false;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                                <span>Tosun Bank Mobil'i Aç</span>
+                            </a>
+                            <a asp-controller="Checkout" asp-action="PaymentPortal" class="wait-retry-btn">Kart Bilgilerini Değiştir</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wait-status-panel" id="state-approved" hidden>
+                    <div class="wait-status-icon wait-status-icon--ok">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <h2>Tosun Bank Onayı Alındı!</h2>
+                    <p style="color:#526074; margin:8px 0 0;">Ödemeniz başarıyla doğrulandı, BiSweat siparişiniz oluşturuluyor...</p>
+                </div>
+
+                <div class="wait-status-panel" id="state-rejected" hidden>
+                    <div class="wait-status-icon wait-status-icon--err">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </div>
+                    <h2 id="rejected-title">İşlem Tosun Bank Tarafından Reddedildi</h2>
+                    <p id="rejected-desc" style="color:#526074; margin:8px 0 22px;">Mobil uygulamadan ret yanıtı alındı. Kartınızdan herhangi bir tutar çekilmedi.</p>
+                    <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+                        <a asp-controller="Checkout" asp-action="PaymentPortal" class="wait-open-btn">Tekrar Dene</a>
+                        <a asp-controller="Checkout" asp-action="Index" class="wait-retry-btn">Teslimat Ekranına Dön</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <form asp-controller="Checkout" asp-action="FinalizeApprovedOrder" asp-route-token="@Model.Token" method="post" id="finalize-form" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+
+    <footer class="pay-footer">
+        <div class="pay-wrap pay-footer__inner">
+            <span>BiSweat Güvenli Ödeme Portalı × Tosun Bank 3D Secure Mobil Onay</span>
+            <span class="mono">Token: @Model.Token</span>
+        </div>
+    </footer>
+
+    <script>
+        const statusUrl = '@Url.Action("ApprovalStatus", "Checkout", new { token = Model.Token })';
+        const statePending = document.getElementById('state-pending');
+        const stateApproved = document.getElementById('state-approved');
+        const stateRejected = document.getElementById('state-rejected');
+        const pill = document.getElementById('live-status-pill');
+        const timerEl = document.getElementById('wait-timer');
+        const finalizeForm = document.getElementById('finalize-form');
+        let finalized = false;
+
+        function formatSecs(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        async function pollStatus() {
+            if (finalized) return;
+            try {
+                const res = await fetch(statusUrl, { cache: 'no-store' });
+                const data = await res.json();
+                if (typeof data.remainingSeconds === 'number') {
+                    timerEl.textContent = formatSecs(data.remainingSeconds);
+                }
+
+                if (data.status === 'Approved') {
+                    finalized = true;
+                    statePending.hidden = true;
+                    stateApproved.hidden = false;
+                    pill.innerHTML = '<span>✓ Onaylandı</span>';
+                    setTimeout(() => finalizeForm.submit(), 700);
+                    return;
+                }
+
+                if (data.status === 'Completed' && data.orderNumber) {
+                    finalized = true;
+                    window.location.href = '/Checkout/Confirmation?orderNumber=' + encodeURIComponent(data.orderNumber);
+                    return;
+                }
+
+                if (data.status === 'Rejected' || data.status === 'Expired' || data.status === 'NotFound') {
+                    finalized = true;
+                    statePending.hidden = true;
+                    stateRejected.hidden = false;
+                    if (data.status === 'Expired') {
+                        document.getElementById('rejected-title').textContent = 'Onay Süresi Doldu';
+                        document.getElementById('rejected-desc').textContent = '5 dakikalık mobil onay süresi tamamlandı. Yeni bir ödeme denemesi başlatabilirsiniz.';
+                        pill.innerHTML = '<span>Süre Doldu</span>';
+                    } else {
+                        pill.innerHTML = '<span>✕ Reddedildi</span>';
+                    }
+                    return;
+                }
+            } catch {
+                // Retry on next tick
+            }
+            setTimeout(pollStatus, 1000);
+        }
+
+        pollStatus();
+    </script>
+</body>
+</html>

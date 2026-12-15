@@ -1,0 +1,162 @@
+@model List<Product>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Ürünler & Stok Yönetimi";
+    var categories = ViewBag.Categories as List<Category> ?? new();
+    int? selectedCat = ViewBag.CategoryId;
+}
+
+<section class="adm-bulk-bar">
+    <div class="adm-bulk-card">
+        <div class="adm-bulk-card__head">
+            <strong>Toplu Sezon İndirimi</strong>
+            <small>Seçili kategoriye anında indirim uygula veya liste fiyatına dön</small>
+        </div>
+        <form asp-controller="Admin" asp-action="BulkCategoryDiscount" method="post" class="adm-bulk-form">
+            @Html.AntiForgeryToken()
+            <select name="categoryId" class="bs-select bs-select--sm">
+                <option value="">Tüm Kategoriler</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.Id">@c.Name</option>
+                }
+            </select>
+            <input type="number" name="discountPercent" value="15" min="1" max="70" class="bs-input bs-mono adm-bulk-num" title="İndirim yüzdesi (%)" />
+            <button type="submit" class="bs-btn bs-btn--dark bs-btn--sm">% İndirim Uygula</button>
+            <button type="submit" name="clearDiscount" value="true" class="bs-btn bs-btn--outline bs-btn--sm">İndirimi Kaldır</button>
+        </form>
+    </div>
+
+    <div class="adm-bulk-card">
+        <div class="adm-bulk-card__head">
+            <strong>Kritik Stok Takviyesi</strong>
+            <small>Stoku 5 ve altındaki tüm aktif ürünlere tek tıkla stok ekle</small>
+        </div>
+        <form asp-controller="Admin" asp-action="BulkRestockLow" method="post" class="adm-bulk-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="threshold" value="5" />
+            <input type="number" name="addAmount" value="20" min="1" max="500" class="bs-input bs-mono adm-bulk-num" title="Eklenecek stok adedi" />
+            <button type="submit" class="bs-btn bs-btn--accent bs-btn--sm">Kritik Stoklara +Ekle</button>
+        </form>
+    </div>
+</section>
+
+<section class="adm-panel">
+    <div class="adm-toolbar">
+        <form asp-controller="Admin" asp-action="Products" method="get" class="adm-filter-bar">
+            <input type="search" name="q" value="@ViewBag.Query" class="bs-input" placeholder="Ürün adı, SKU veya renk ara..." />
+            <select name="categoryId" class="bs-select" onchange="this.form.submit()">
+                <option value="">Tüm Kategoriler</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.Id" selected="@(selectedCat == c.Id)">@c.Name</option>
+                }
+            </select>
+            <button type="submit" class="bs-btn bs-btn--dark bs-btn--sm">Filtrele</button>
+        </form>
+        <a asp-controller="Admin" asp-action="CreateProduct" class="bs-btn bs-btn--accent bs-btn--sm">+ Yeni Ürün Ekle</a>
+    </div>
+
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th>Ürün</th>
+                    <th>SKU</th>
+                    <th>Kategori</th>
+                    <th>Hızlı Fiyat (₺) &amp; Stok Güncelle</th>
+                    <th>Durum</th>
+                    <th>İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="adm-prod-cell">
+                                <img src="@p.ImageUrl" alt="@p.Name" />
+                                <div>
+                                    <strong>@p.Name</strong>
+                                    <small class="adm-muted">@p.ColorName · @p.FitType · @p.FabricWeightGsm GSM</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="bs-mono">@p.Sku</td>
+                        <td>@(p.Category?.Name ?? "-")</td>
+                        <td>
+                            <form asp-controller="Admin" asp-action="QuickUpdateProduct" method="post" class="adm-inline-edit js-inline-product">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@p.Id" />
+                                <div class="adm-inline-field">
+                                    <label>₺</label>
+                                    <input type="number" name="price" value="@p.Price.ToString("0")" min="1" step="1" class="bs-input bs-mono" aria-label="Fiyat" />
+                                </div>
+                                <div class="adm-inline-field">
+                                    <label>Stok</label>
+                                    <input type="number" name="stockQuantity" value="@p.StockQuantity" min="0" step="1" class="bs-input bs-mono @(p.StockQuantity <= 10 ? "is-low" : "")" aria-label="Stok" />
+                                </div>
+                                <button type="submit" class="bs-btn bs-btn--dark bs-btn--sm">Kaydet</button>
+                            </form>
+                            @if (p.HasDiscount)
+                            {
+                                <div class="adm-strike bs-mono">Liste: @p.OriginalPrice!.Value.ToString("N0") ₺</div>
+                            }
+                        </td>
+                        <td>
+                            <form asp-controller="Admin" asp-action="ToggleProductActive" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@p.Id" />
+                                <button type="submit" class="bs-status-pill @(p.IsActive ? "bs-status--aktif" : "bs-status--pasif")" title="Durumu değiştir">
+                                    @(p.IsActive ? "Aktif" : "Pasif")
+                                </button>
+                            </form>
+                        </td>
+                        <td>
+                            <div class="adm-row-actions">
+                                <a asp-controller="Shop" asp-action="Details" asp-route-slug="@p.Slug" target="_blank" class="adm-link">Gör</a>
+                                <a asp-controller="Admin" asp-action="EditProduct" asp-route-id="@p.Id" class="adm-link">Düzenle</a>
+                                <form asp-controller="Admin" asp-action="DeleteProduct" method="post" onsubmit="return confirm('Bu ürünü kalıcı olarak silmek istediğinize emin misiniz?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@p.Id" />
+                                    <button type="submit" class="adm-link adm-link--danger">Sil</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script>
+    document.querySelectorAll('.js-inline-product').forEach(form => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = form.querySelector('button[type="submit"]');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '...';
+            try {
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await res.json();
+                if (data && data.success) {
+                    btn.textContent = 'Kaydedildi ✓';
+                    btn.classList.add('is-saved');
+                    setTimeout(() => {
+                        btn.textContent = origText;
+                        btn.classList.remove('is-saved');
+                        btn.disabled = false;
+                    }, 1400);
+                    return;
+                }
+            } catch {}
+            form.submit();
+        });
+    });
+</script>

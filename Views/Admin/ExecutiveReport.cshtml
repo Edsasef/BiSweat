@@ -1,0 +1,118 @@
+@model AdminDashboardViewModel
+@{
+    Layout = null;
+    var rangeLabel = Model.Range switch
+    {
+        "7d" => "Son 7 Gün",
+        "30d" => "Son 30 Gün",
+        _ => "Tüm Zamanlar"
+    };
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BiSweat Yönetici Özet Raporu (@rangeLabel)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #ECEBE6; color: #111315; font-family: 'Plus Jakarta Sans', sans-serif; padding: 24px 16px; }
+        .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+        .bar { max-width: 900px; margin: 0 auto 14px; display: flex; justify-content: space-between; gap: 10px; }
+        .btn { padding: 10px 18px; border-radius: 999px; border: 1px solid #111315; background: #111315; color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; text-decoration: none; }
+        .btn--ghost { background: #fff; color: #111315; }
+        .report { max-width: 900px; margin: 0 auto; background: #fff; border: 1px solid #DFDDD4; border-radius: 16px; padding: 34px; }
+        .head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111315; padding-bottom: 18px; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
+        .brand { font-family: 'Barlow Condensed', sans-serif; font-size: 36px; font-weight: 800; line-height: 1; }
+        .brand span { color: #E8451E; }
+        .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 26px; }
+        .kpi { background: #F5F4F0; border: 1px solid #E2E0D8; border-radius: 12px; padding: 14px; }
+        .kpi small { display: block; font-size: 11.5px; color: #575C65; }
+        .kpi strong { display: block; font-size: 22px; margin-top: 4px; }
+        h2 { font-size: 16px; margin: 22px 0 10px; border-left: 4px solid #E8451E; padding-left: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 14px; }
+        th, td { padding: 9px 10px; border-bottom: 1px solid #E2E0D8; text-align: left; }
+        th { background: #F5F4F0; font-size: 11.5px; text-transform: uppercase; color: #575C65; }
+        .num { text-align: right; }
+        @@media (max-width: 680px) {
+            .kpis { grid-template-columns: repeat(2, 1fr); }
+            .report { padding: 20px; }
+        }
+        @@media print {
+            body { background: #fff; padding: 0; }
+            .bar { display: none; }
+            .report { border: 0; max-width: 100%; padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bar">
+        <a href="/Admin?range=@Model.Range" class="btn btn--ghost">← Admin Paneline Dön</a>
+        <button type="button" class="btn" onclick="window.print()">PDF / Yazdır</button>
+    </div>
+
+    <article class="report">
+        <header class="head">
+            <div>
+                <div class="brand">Bi<span>Sweat</span></div>
+                <div style="font-size:13.5px; color:#575C65; margin-top:4px;">Yönetici Performans &amp; Satış Özet Raporu · Dönem: <strong>@rangeLabel</strong></div>
+            </div>
+            <div class="mono" style="font-size:12.5px; color:#575C65;">Oluşturulma: @DateTime.Now.ToString("dd.MM.yyyy HH:mm")</div>
+        </header>
+
+        <section class="kpis">
+            <div class="kpi"><small>Toplam Ciro</small><strong class="mono">@Model.TotalRevenue.ToString("N0") ₺</strong></div>
+            <div class="kpi"><small>Ort. Sepet Tutarı</small><strong class="mono">@Model.AverageOrderValue.ToString("N0") ₺</strong></div>
+            <div class="kpi"><small>Toplam Sipariş</small><strong class="mono">@Model.TotalOrders</strong></div>
+            <div class="kpi"><small>Toplam Stok / Üye</small><strong class="mono">@Model.TotalStockUnits / @Model.TotalCustomers</strong></div>
+        </section>
+
+        <h2>En Çok Satan Sweatshirtler</h2>
+        <table>
+            <thead><tr><th>#</th><th>Ürün</th><th class="num">Satılan Adet</th></tr></thead>
+            <tbody>
+                @for (int i = 0; i < Model.TopProductLabels.Count; i++)
+                {
+                    <tr>
+                        <td class="mono">@(i + 1)</td>
+                        <td><strong>@Model.TopProductLabels[i]</strong></td>
+                        <td class="num mono">@Model.TopProductSales[i] adet</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <h2>Sipariş Durum Dağılımı</h2>
+        <table>
+            <thead><tr><th>Durum</th><th class="num">Sipariş Sayısı</th></tr></thead>
+            <tbody>
+                @for (int i = 0; i < Model.OrderStatusLabels.Count; i++)
+                {
+                    <tr>
+                        <td>@Model.OrderStatusLabels[i]</td>
+                        <td class="num mono">@Model.OrderStatusCounts[i]</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <h2>Dönem İçi Son Siparişler</h2>
+        <table>
+            <thead><tr><th>Sipariş No</th><th>Müşteri</th><th>Şehir</th><th>Durum</th><th class="num">Tutar</th></tr></thead>
+            <tbody>
+                @foreach (var o in Model.RecentOrders)
+                {
+                    <tr>
+                        <td class="mono"><strong>@o.OrderNumber</strong></td>
+                        <td>@o.CustomerName</td>
+                        <td>@o.City</td>
+                        <td>@o.Status</td>
+                        <td class="num mono">@o.TotalAmount.ToString("N0") ₺</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </article>
+</body>
+</html>

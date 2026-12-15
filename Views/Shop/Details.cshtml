@@ -1,0 +1,381 @@
+@model ProductDetailViewModel
+@{
+    var p = Model.Product;
+    ViewData["Title"] = p.Name;
+    var defaultSize = p.SizeList.Contains("M") ? "M" : (p.SizeList.FirstOrDefault() ?? "M");
+}
+
+<section class="bs-detail">
+    <div class="bs-container">
+        <nav class="bs-breadcrumb" aria-label="Konum">
+            <a asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+            <span>/</span>
+            <a asp-controller="Shop" asp-action="Index">Koleksiyon</a>
+            @if (p.Category != null)
+            {
+                <span>/</span>
+                <a asp-controller="Shop" asp-action="Index" asp-route-category="@p.Category.Slug">@p.Category.Name</a>
+            }
+            <span>/</span>
+            <strong>@p.Name</strong>
+        </nav>
+
+        <div class="bs-detail__grid">
+            <div class="bs-detail__gallery">
+                <div class="bs-detail__main-img">
+                    <img src="@p.ImageUrl" alt="@p.Name" />
+                    @if (!string.IsNullOrWhiteSpace(p.BadgeText))
+                    {
+                        <span class="bs-badge bs-badge--accent bs-detail__badge">@p.BadgeText</span>
+                    }
+                </div>
+                @if (p.Sku == "BSW-BJK-1903" || p.Sku == "BSW-BJK-1903W")
+                {
+                    var isWhiteBjk = p.Sku == "BSW-BJK-1903W";
+                    <div class="bs-detail__film-card">
+                        <div class="bs-detail__film-head">
+                            <strong>@(isWhiteBjk ? "Beyaz 1903 Sesli Reklam Filmi" : "Lansman Reklam Filmi")</strong>
+                            <span class="bs-mono">1080p HD · Sesli</span>
+                        </div>
+                        <video controls playsinline preload="metadata" poster="@(isWhiteBjk ? "/images/products/prod-bjk-white-hoodie.jpg" : "/images/bjk-campaign-poster.jpg")" class="bs-detail__video">
+                            <source src="@(isWhiteBjk ? "/videos/bisweat-bjk-white-intro.mp4?v=3dspin" : "/videos/bisweat-bjk-commercial.mp4")" type="video/mp4" />
+                        </video>
+                    </div>
+                }
+            </div>
+
+            <div class="bs-detail__info">
+                <div class="bs-detail__topmeta">
+                    <span>@(p.Category?.Name ?? "Sweatshirt")</span>
+                    <span class="bs-mono">SKU: @p.Sku</span>
+                </div>
+
+                <div class="bs-detail__title-row">
+                    <h1 class="bs-detail__title">@p.Name</h1>
+                    <form asp-controller="Wishlist" asp-action="Toggle" method="post" class="js-fav-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@p.Id" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <button type="submit" class="bs-fav-btn bs-fav-btn--lg @(Model.IsWishlisted ? "is-wished" : "")" title="Favorilere ekle / çıkar" aria-label="Favorilere ekle">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="@(Model.IsWishlisted ? "currentColor" : "none")" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                        </button>
+                    </form>
+                </div>
+
+                <a href="#reviews" class="bs-rating-inline">
+                    <span class="bs-stars">★★★★★</span>
+                    <strong class="bs-mono">@Model.AverageRating.ToString("0.0")</strong>
+                    <span>(@Model.Reviews.Count değerlendirme)</span>
+                </a>
+
+                <div class="bs-detail__price bs-mono">
+                    <span class="bs-detail__price-now">@p.Price.ToString("N0") ₺</span>
+                    @if (p.HasDiscount)
+                    {
+                        <span class="bs-detail__price-old">@p.OriginalPrice!.Value.ToString("N0") ₺</span>
+                        <span class="bs-badge bs-badge--accent">-%@p.DiscountPercent</span>
+                    }
+                </div>
+
+                <p class="bs-detail__short">@p.ShortDescription</p>
+
+                <div class="bs-detail__specs-pills">
+                    <div>
+                        <small>Renk</small>
+                        <strong><span class="bs-swatch" style="background:@p.ColorHex;"></span> @p.ColorName</strong>
+                    </div>
+                    <div>
+                        <small>Kalıp</small>
+                        <strong>@p.FitType</strong>
+                    </div>
+                    <div>
+                        <small>Gramaj</small>
+                        <strong class="bs-mono">@p.FabricWeightGsm GSM</strong>
+                    </div>
+                    <div>
+                        <small>Stok Durumu</small>
+                        <strong class="@(p.StockQuantity > 0 ? "text-ok" : "text-err")">
+                            @(p.StockQuantity > 10 ? "Stokta Var" : p.StockQuantity > 0 ? $"Son {p.StockQuantity} Adet" : "Tükendi")
+                        </strong>
+                    </div>
+                </div>
+
+                @if (p.StockQuantity > 0)
+                {
+                    <form asp-controller="Cart" asp-action="Add" method="post" class="bs-detail__form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@p.Id" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+
+                        <div class="bs-detail__size-head">
+                            <span>Beden Seçin</span>
+                            <div class="bs-detail__size-tools">
+                                <button type="button" class="bs-sizefinder-toggle" onclick="document.getElementById('bs-size-finder').toggleAttribute('hidden')">Bedenimi Bul</button>
+                                <a asp-controller="Home" asp-action="SizeGuide">Beden Rehberi</a>
+                            </div>
+                        </div>
+
+                        <div class="bs-size-finder" id="bs-size-finder" hidden>
+                            <div class="bs-size-finder__head">
+                                <strong>Akıllı Beden Önerici</strong>
+                                <span class="bs-mono">@p.FitType Kalıp</span>
+                            </div>
+                            <div class="bs-size-finder__grid">
+                                <div class="bs-field">
+                                    <label for="sf-height">Boy (cm): <strong class="bs-mono" id="sf-h-lbl">178</strong></label>
+                                    <input type="range" id="sf-height" min="150" max="205" value="178" oninput="computeBestSize()" />
+                                </div>
+                                <div class="bs-field">
+                                    <label for="sf-weight">Kilo (kg): <strong class="bs-mono" id="sf-w-lbl">76</strong></label>
+                                    <input type="range" id="sf-weight" min="45" max="125" value="76" oninput="computeBestSize()" />
+                                </div>
+                                <div class="bs-field bs-field--full">
+                                    <label for="sf-pref">Duruş Tercihi</label>
+                                    <select id="sf-pref" class="bs-select bs-select--sm" onchange="computeBestSize()">
+                                        <option value="-1">Daha Oturaklı</option>
+                                        <option value="0" selected>Standart Önerilen</option>
+                                        <option value="1">Daha Bol / Oversize</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="bs-size-finder__res">
+                                <div>
+                                    <small>Önerilen BiSweat Bedeni</small>
+                                    <strong id="sf-result" class="bs-mono">L (%94 Uyum)</strong>
+                                </div>
+                                <button type="button" class="bs-btn bs-btn--dark bs-btn--sm" id="sf-apply-btn" onclick="applyRecommendedSize()">L Bedenini Seç</button>
+                            </div>
+                        </div>
+
+                        <div class="bs-detail__sizes">
+                            @foreach (var sz in p.SizeList)
+                            {
+                                <label class="bs-size-option">
+                                    <input type="radio" name="size" value="@sz" checked="@(sz == defaultSize)" required />
+                                    <span>@sz</span>
+                                </label>
+                            }
+                        </div>
+
+                        <div class="bs-detail__buy-row">
+                            <div class="bs-qty">
+                                <button type="button" class="bs-qty__btn" onclick="var i=this.nextElementSibling; if(i.value>1) i.value--;">−</button>
+                                <input type="number" name="quantity" value="1" min="1" max="@Math.Min(p.StockQuantity, 10)" aria-label="Adet" />
+                                <button type="button" class="bs-qty__btn" onclick="var i=this.previousElementSibling; if(i.value<@Math.Min(p.StockQuantity, 10)) i.value++;">+</button>
+                            </div>
+                            <button type="submit" class="bs-btn bs-btn--accent bs-btn--lg bs-btn--grow">Sepete Ekle</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <div class="bs-alert bs-alert--warn">Bu ürün şu an stokta bulunmuyor. Yakında tekrar stokta olacak.</div>
+                }
+
+                @if (TempData["CartSuccess"] != null)
+                {
+                    <div class="bs-alert bs-alert--ok">
+                        <span>@TempData["CartSuccess"]</span>
+                        <a asp-controller="Cart" asp-action="Index">Sepete Git →</a>
+                    </div>
+                }
+
+                <div class="bs-stock-notify" id="stock-notify">
+                    <div class="bs-stock-notify__head">
+                        <strong>@(p.StockQuantity == 0 ? "Stok Gelince Haber Ver" : "Aradığınız Beden Tükendiyse Haber Verelim")</strong>
+                        <small>Stok yenilendiğinde e-posta ile ilk siz haberdar olun.</small>
+                    </div>
+                    @if (TempData["StockNotifySuccess"] != null)
+                    {
+                        <div class="bs-alert bs-alert--ok" style="margin-top:10px; margin-bottom:0;">@TempData["StockNotifySuccess"]</div>
+                    }
+                    @if (TempData["StockNotifyError"] != null)
+                    {
+                        <div class="bs-alert bs-alert--err" style="margin-top:10px; margin-bottom:0;">@TempData["StockNotifyError"]</div>
+                    }
+                    <form asp-controller="Shop" asp-action="NotifyStock" method="post" class="bs-stock-notify__form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@p.Id" />
+                        <input type="hidden" name="slug" value="@p.Slug" />
+                        <select name="preferredSize" class="bs-select bs-select--sm bs-stock-notify__size">
+                            <option value="XS">XS</option>
+                            <option value="S">S</option>
+                            <option value="M" selected>M</option>
+                            <option value="L">L</option>
+                            <option value="XL">XL</option>
+                            <option value="XXL">XXL</option>
+                        </select>
+                        <input type="email" name="email" class="bs-input" placeholder="E-posta adresiniz..." required />
+                        <button type="submit" class="bs-btn bs-btn--dark bs-btn--sm">Haber Ver</button>
+                    </form>
+                </div>
+
+                <div class="bs-detail__desc-block">
+                    <h2>Tasarım &amp; Kumaş Detayı</h2>
+                    <p>@p.Description</p>
+                    <ul class="bs-detail__bullets">
+                        <li><strong>Kumaş İçeriği:</strong> @p.FabricComposition</li>
+                        <li><strong>Ağırlık:</strong> @p.FabricWeightGsm GSM yüksek yoğunluklu dokuma</li>
+                        <li><strong>Bakım:</strong> 30°C ters çevirerek hassas yıkama, kurutma makinesi önerilmez.</li>
+                        <li><strong>Kargo:</strong> 15:00’e kadar verilen siparişler aynı gün kargoda.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="bs-section bs-section--bordered" id="reviews">
+    <div class="bs-container">
+        <div class="bs-section__head">
+            <div>
+                <h2 class="bs-heading">DEĞERLENDİRMELER &amp; KALIP UYUMU</h2>
+                <p class="bs-subhead">
+                    Ortalama puan: <strong class="bs-mono">@Model.AverageRating.ToString("0.0") / 5</strong> · Toplam <strong class="bs-mono">@Model.Reviews.Count</strong> yorum
+                </p>
+            </div>
+        </div>
+
+        @if (TempData["ReviewSuccess"] != null)
+        {
+            <div class="bs-alert bs-alert--ok">@TempData["ReviewSuccess"]</div>
+        }
+        @if (TempData["ReviewError"] != null)
+        {
+            <div class="bs-alert bs-alert--err">@TempData["ReviewError"]</div>
+        }
+
+        <div class="bs-reviews-grid">
+            <div class="bs-review-list">
+                @if (Model.Reviews.Count == 0)
+                {
+                    <div class="bs-empty">
+                        <h3>Henüz yorum yapılmamış.</h3>
+                        <p>Bu tasarım hakkında ilk değerlendirmeyi siz yazabilirsiniz.</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var rev in Model.Reviews)
+                    {
+                        <article class="bs-review-card">
+                            <div class="bs-review-card__head">
+                                <div>
+                                    <strong>@rev.CustomerName</strong>
+                                    @if (rev.IsVerifiedBuyer)
+                                    {
+                                        <span class="bs-verified-pill">✓ Doğrulanmış Alıcı</span>
+                                    }
+                                </div>
+                                <span class="bs-mono bs-review-date">@rev.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</span>
+                            </div>
+                            <div class="bs-review-card__meta">
+                                <span class="bs-stars">@(new string('★', rev.Rating))@(new string('☆', 5 - rev.Rating))</span>
+                                <span class="bs-fit-tag">Kalıp: @rev.FitFeedback</span>
+                            </div>
+                            <p>@rev.Comment</p>
+                        </article>
+                    }
+                }
+            </div>
+
+            <form asp-controller="Shop" asp-action="AddReview" method="post" class="bs-form-card">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@p.Id" />
+                <input type="hidden" name="slug" value="@p.Slug" />
+                <h2>Yorum Yaz</h2>
+                <div class="bs-form-grid">
+                    <div class="bs-field">
+                        <label for="rev-name">Ad Soyad</label>
+                        <input id="rev-name" name="customerName" value="@(User.Identity?.IsAuthenticated == true ? User.Identity.Name : "")" class="bs-input" required />
+                    </div>
+                    <div class="bs-field">
+                        <label for="rev-email">E-posta</label>
+                        <input id="rev-email" name="customerEmail" type="email" value="@(User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "")" class="bs-input" required />
+                    </div>
+                    <div class="bs-field">
+                        <label for="rev-rating">Puan</label>
+                        <select id="rev-rating" name="rating" class="bs-select">
+                            <option value="5" selected>5 Yıldız — Mükemmel</option>
+                            <option value="4">4 Yıldız — Çok İyi</option>
+                            <option value="3">3 Yıldız — İdare Eder</option>
+                            <option value="2">2 Yıldız — Geliştirilmeli</option>
+                            <option value="1">1 Yıldız — Beğenmedim</option>
+                        </select>
+                    </div>
+                    <div class="bs-field">
+                        <label for="rev-fit">Kalıp Geri Bildirimi</label>
+                        <select id="rev-fit" name="fitFeedback" class="bs-select">
+                            <option value="Dar">Biraz Dar</option>
+                            <option value="Tam Kalıp" selected>Tam Kalıp</option>
+                            <option value="Bol">Biraz Bol / Rahat</option>
+                        </select>
+                    </div>
+                    <div class="bs-field bs-field--full">
+                        <label for="rev-comment">Yorumunuz</label>
+                        <textarea id="rev-comment" name="comment" rows="3" class="bs-input" placeholder="Kumaş kalitesi, duruş ve beden deneyiminizi paylaşın..." required></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="bs-btn bs-btn--accent bs-btn--full">Yorumu Gönder</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        let lastRecSize = 'L';
+        const productFit = '@p.FitType';
+        function computeBestSize() {
+            const h = Number(document.getElementById('sf-height').value || 178);
+            const w = Number(document.getElementById('sf-weight').value || 76);
+            const pref = Number(document.getElementById('sf-pref').value || 0);
+            document.getElementById('sf-h-lbl').textContent = h;
+            document.getElementById('sf-w-lbl').textContent = w;
+
+            let score = (h - 155) * 0.48 + (w - 50) * 0.85 + pref * 8;
+            if (productFit === 'Oversize') score -= 4;
+            if (productFit === 'Athletic Fit') score += 5;
+
+            const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+            let idx = 0;
+            if (score < 12) idx = 0;
+            else if (score < 24) idx = 1;
+            else if (score < 37) idx = 2;
+            else if (score < 51) idx = 3;
+            else if (score < 66) idx = 4;
+            else idx = 5;
+
+            lastRecSize = sizes[idx];
+            document.getElementById('sf-result').textContent = `${lastRecSize} (%94 Uyum)`;
+            document.getElementById('sf-apply-btn').textContent = `${lastRecSize} Bedenini Seç`;
+        }
+
+        function applyRecommendedSize() {
+            const radio = document.querySelector(`input[name="size"][value="${lastRecSize}"]`);
+            if (radio) {
+                radio.checked = true;
+                document.getElementById('bs-size-finder').setAttribute('hidden', '');
+            }
+        }
+        computeBestSize();
+    </script>
+}
+
+@if (Model.RelatedProducts.Any())
+{
+    <section class="bs-section bs-section--bordered">
+        <div class="bs-container">
+            <div class="bs-section__head">
+                <h2 class="bs-heading">BENZER TASARIMLAR</h2>
+                <a asp-controller="Shop" asp-action="Index" class="bs-link-arrow">Tümünü Gör →</a>
+            </div>
+            <div class="bs-grid-4">
+                @foreach (var item in Model.RelatedProducts)
+                {
+                    <partial name="_ProductCard" model="item" />
+                }
+            </div>
+        </div>
+    </section>
+}

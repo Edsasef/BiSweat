@@ -1,0 +1,137 @@
+@model AdminCustomerDetailViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"CRM — {Model.Customer.FullName}";
+    var tier = Model.TotalSpent >= 4000m ? "VIP Üye" : (Model.Orders.Count > 0 ? "Aktif Müşteri" : "Yeni Üye");
+}
+
+<div class="adm-export-bar">
+    <div>
+        <strong style="font-size:16px;">@Model.Customer.FullName</strong>
+        <span class="bs-status-pill bs-status--aktif" style="margin-left:8px;">@tier</span>
+        <div class="adm-muted bs-mono">@Model.Customer.Email · @(string.IsNullOrWhiteSpace(Model.Customer.Phone) ? "Telefon belirtilmedi" : Model.Customer.Phone)</div>
+    </div>
+    <a asp-controller="Admin" asp-action="Users" class="bs-btn bs-btn--outline bs-btn--sm">← Üye Listesine Dön</a>
+</div>
+
+<div class="adm-stats">
+    <div class="adm-stat-card">
+        <span class="adm-stat-label">Toplam Harcama</span>
+        <strong class="adm-stat-val bs-mono">@Model.TotalSpent.ToString("N0") ₺</strong>
+        <span class="adm-stat-sub">İptal edilmeyen siparişler</span>
+    </div>
+    <div class="adm-stat-card">
+        <span class="adm-stat-label">Sipariş / Ürün Adedi</span>
+        <strong class="adm-stat-val bs-mono">@Model.Orders.Count · @Model.TotalItemsBought</strong>
+        <span class="adm-stat-sub">Toplam satın alınan adet</span>
+    </div>
+    <div class="adm-stat-card">
+        <span class="adm-stat-label">Favori Ürünler</span>
+        <strong class="adm-stat-val bs-mono">@Model.WishlistProducts.Count</strong>
+        <span class="adm-stat-sub">Kayıtlı istek listesi</span>
+    </div>
+    <div class="adm-stat-card">
+        <span class="adm-stat-label">Değerlendirme</span>
+        <strong class="adm-stat-val bs-mono">@Model.Reviews.Count</strong>
+        <span class="adm-stat-sub">Kayıt: @Model.Customer.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</span>
+    </div>
+</div>
+
+<div class="adm-grid-2" style="margin-bottom:20px;">
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Sipariş Geçmişi</h2>
+            <span class="bs-mono">@Model.Orders.Count kayıt</span>
+        </div>
+        @if (Model.Orders.Count == 0)
+        {
+            <p class="adm-muted">Bu üyenin henüz siparişi bulunmuyor.</p>
+        }
+        else
+        {
+            <div class="adm-table-wrap">
+                <table class="adm-table">
+                    <thead>
+                        <tr>
+                            <th>Sipariş No</th>
+                            <th>Tarih</th>
+                            <th>Tutar</th>
+                            <th>Durum</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var o in Model.Orders)
+                        {
+                            <tr>
+                                <td class="bs-mono"><strong>@o.OrderNumber</strong></td>
+                                <td class="bs-mono">@o.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                                <td class="bs-mono">@o.TotalAmount.ToString("N0") ₺</td>
+                                <td><span class="bs-status-pill bs-status--@o.Status.ToLowerInvariant().Replace(" ", "-")">@o.Status</span></td>
+                                <td><a asp-controller="Admin" asp-action="OrderDetail" asp-route-id="@o.Id" class="adm-link">Detay</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Kayıtlı Adres &amp; Favori Ürünler</h2>
+        </div>
+        <div class="adm-crm-address">
+            <small class="adm-muted">TESLİMAT ADRESİ</small>
+            <strong>@(string.IsNullOrWhiteSpace(Model.Customer.Address) ? "Adres kaydı henüz girilmemiş." : $"{Model.Customer.Address}, {Model.Customer.District} / {Model.Customer.City}")</strong>
+        </div>
+
+        <h3 style="font-size:14.5px; margin:18px 0 10px;">Favorilediği Sweatshirtler (@Model.WishlistProducts.Count)</h3>
+        @if (Model.WishlistProducts.Count == 0)
+        {
+            <p class="adm-muted">Favori listesi boş.</p>
+        }
+        else
+        {
+            <div class="adm-lowstock-list">
+                @foreach (var p in Model.WishlistProducts)
+                {
+                    <div class="adm-lowstock-row">
+                        <img src="@p.ImageUrl" alt="@p.Name" />
+                        <div>
+                            <strong>@p.Name</strong>
+                            <small class="bs-mono">@p.Sku · @p.ColorName</small>
+                        </div>
+                        <span class="bs-mono"><strong>@p.Price.ToString("N0") ₺</strong></span>
+                        <a asp-controller="Shop" asp-action="Details" asp-route-slug="@p.Slug" target="_blank" class="adm-link">Gör</a>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+<section class="adm-panel">
+    <div class="adm-panel__head">
+        <h2>Üyenin Yaptığı Yorumlar (@Model.Reviews.Count)</h2>
+    </div>
+    @if (Model.Reviews.Count == 0)
+    {
+        <p class="adm-muted">Bu üye henüz ürün yorumu yazmamış.</p>
+    }
+    else
+    {
+        <div class="adm-log-feed">
+            @foreach (var r in Model.Reviews)
+            {
+                <div class="adm-log-item">
+                    <span class="adm-log-pill">@r.Rating ★</span>
+                    <div class="adm-log-body">
+                        <strong>@(r.Product?.Name ?? $"Ürün #{r.ProductId}")</strong> (@r.FitFeedback) — @r.Comment
+                        <small class="adm-muted">@r.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>

@@ -1,0 +1,56 @@
+@model AdminLoginViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Girişi — BiSweat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/bisweat.css" asp-append-version="true" />
+</head>
+<body class="adm-login-page">
+    <div class="adm-login-card">
+        <div class="adm-login-card__head">
+            <partial name="_BrandLogo" model="@("dark")" />
+            <h1>Yönetim Paneli Girişi</h1>
+            <p>Ürün, stok, kategori ve sipariş yönetimi için yönetici hesabınızla oturum açın.</p>
+        </div>
+
+        <form asp-controller="Admin" asp-action="Login" method="post" class="adm-login-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div asp-validation-summary="ModelOnly" class="bs-alert bs-alert--err"></div>
+
+            <div class="bs-field">
+                <label asp-for="Email">E-posta</label>
+                <input asp-for="Email" id="admin-email" type="email" class="bs-input" placeholder="admin@bisweat.com" required />
+                <span asp-validation-for="Email" class="bs-val"></span>
+            </div>
+
+            <div class="bs-field">
+                <label asp-for="Password">Şifre</label>
+                <input asp-for="Password" id="admin-password" type="password" class="bs-input" placeholder="••••••••••••" required />
+                <span asp-validation-for="Password" class="bs-val"></span>
+            </div>
+
+            <button type="submit" class="bs-btn bs-btn--dark bs-btn--full bs-btn--lg">Panele Giriş Yap</button>
+        </form>
+
+        <div class="adm-demo-box">
+            <div>
+                <strong>Demo Yönetici Bilgileri</strong>
+                <div class="bs-mono">admin@bisweat.com / BiSweat2026!</div>
+            </div>
+            <button type="button" class="bs-btn bs-btn--outline bs-btn--sm" onclick="document.getElementById('admin-email').value='admin@bisweat.com';document.getElementById('admin-password').value='BiSweat2026!';">Doldur</button>
+        </div>
+
+        <a asp-controller="Home" asp-action="Index" class="adm-back-store">← BiSweat Mağazasına Dön</a>
+    </div>
+</body>
+</html>

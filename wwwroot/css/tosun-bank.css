@@ -1,0 +1,1059 @@
+:root {
+    --tb-dark: #06282A;
+    --tb-primary: #0A3E40;
+    --tb-primary-mid: #105A5D;
+    --tb-gold: #E2A83B;
+    --tb-gold-soft: #FDF5E4;
+    --tb-bg: #F0F4F7;
+    --tb-surface: #FFFFFF;
+    --tb-ink: #0E1D24;
+    --tb-muted: #5A6D78;
+    --tb-border: #DDE5EB;
+    --tb-approve: #0B875B;
+    --tb-approve-hover: #086F4B;
+    --tb-approve-bg: #E7F7F0;
+    --tb-reject: #C92A2A;
+    --tb-reject-bg: #FDECEC;
+    --tb-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --tb-mono: 'JetBrains Mono', monospace;
+    --tb-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 20% 10%, #132C30 0%, #091316 65%);
+    font-family: var(--tb-font);
+    color: var(--tb-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    -webkit-font-smoothing: antialiased;
+}
+
+button, input, select {
+    font: inherit;
+    color: inherit;
+}
+
+.mono {
+    font-family: var(--tb-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Mobile Banking App Frame */
+.tb-phone {
+    width: min(414px, 100%);
+    height: min(844px, calc(100vh - 32px));
+    min-height: 680px;
+    background: var(--tb-bg);
+    border-radius: 40px;
+    border: 8px solid #1A2429;
+    box-shadow: 0 34px 90px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+/* Status Bar */
+.tb-statusbar {
+    background: var(--tb-dark);
+    color: #FFFFFF;
+    padding: 10px 24px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.tb-statusbar__icons {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+/* Scrollable App Viewport */
+.tb-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+}
+
+.tb-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* Curved Yapı Kredi-Inspired Brand Header */
+.tb-hero-header {
+    background: linear-gradient(155deg, var(--tb-dark) 0%, var(--tb-primary) 62%, var(--tb-primary-mid) 100%);
+    color: #FFFFFF;
+    padding: 10px 18px 66px;
+    border-bottom-left-radius: 28px;
+    border-bottom-right-radius: 28px;
+}
+
+.tb-hero-header--compact {
+    padding-bottom: 24px;
+    border-bottom-left-radius: 22px;
+    border-bottom-right-radius: 22px;
+}
+
+.tb-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.tb-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.tb-brand strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+}
+
+.tb-brand span {
+    font-size: 11px;
+    color: #A2CFD1;
+    font-weight: 500;
+}
+
+.tb-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tb-icon-btn {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.09);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.tb-icon-btn__dot {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tb-gold);
+    border: 1.5px solid var(--tb-dark);
+}
+
+.tb-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: rgba(226, 168, 59, 0.22);
+    border: 1.5px solid rgba(226, 168, 59, 0.55);
+    color: #F8D485;
+    font-size: 12.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tb-greeting h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.tb-greeting p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: #B4D8DA;
+}
+
+/* Panels */
+.tb-panel {
+    display: none;
+    padding-bottom: 22px;
+}
+
+.tb-panel.is-active {
+    display: block;
+    animation: tbFade 0.24s var(--tb-ease);
+}
+
+@keyframes tbFade {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.tb-body {
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tb-body--overlap {
+    margin-top: -50px;
+}
+
+/* Floating Account Summary Card */
+.tb-summary-card {
+    background: var(--tb-surface);
+    border-radius: 22px;
+    border: 1px solid var(--tb-border);
+    padding: 16px;
+    box-shadow: 0 12px 30px rgba(6, 40, 42, 0.1);
+}
+
+.tb-seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--tb-bg);
+    border-radius: 12px;
+    padding: 3px;
+    margin-bottom: 14px;
+}
+
+.tb-seg button {
+    border: 0;
+    background: transparent;
+    padding: 7px 6px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--tb-muted);
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.tb-seg button.is-active {
+    background: #FFFFFF;
+    color: var(--tb-primary);
+    box-shadow: 0 2px 8px rgba(6, 40, 42, 0.08);
+}
+
+.tb-acc-pane {
+    display: none;
+}
+
+.tb-acc-pane.is-active {
+    display: block;
+}
+
+.tb-acc-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.tb-acc-name {
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.tb-acc-branch {
+    font-size: 11.5px;
+    color: var(--tb-muted);
+}
+
+.tb-eye-btn {
+    border: 1px solid var(--tb-border);
+    background: var(--tb-bg);
+    border-radius: 9px;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tb-muted);
+    cursor: pointer;
+}
+
+.tb-balance-label {
+    font-size: 11.5px;
+    color: var(--tb-muted);
+}
+
+.tb-balance {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--tb-dark);
+    margin: 2px 0 12px;
+}
+
+.tb-iban-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: var(--tb-bg);
+    font-size: 11.5px;
+    color: var(--tb-muted);
+}
+
+.tb-copy-btn {
+    border: 0;
+    background: var(--tb-primary);
+    color: #FFFFFF;
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tb-asset-bars {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.tb-asset-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+}
+
+.tb-bar-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--tb-bg);
+    overflow: hidden;
+    margin-top: 3px;
+}
+
+.tb-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--tb-primary);
+}
+
+/* Quick Actions Grid (Yapı Kredi Style) */
+.tb-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.tb-quick-btn {
+    border: 1px solid var(--tb-border);
+    background: var(--tb-surface);
+    border-radius: 16px;
+    padding: 12px 6px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.16s ease;
+}
+
+.tb-quick-btn:hover {
+    border-color: var(--tb-primary);
+    transform: translateY(-1px);
+}
+
+.tb-quick-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    background: #E8F3F3;
+    color: var(--tb-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tb-quick-icon--gold {
+    background: var(--tb-gold-soft);
+    color: #9C6908;
+}
+
+.tb-quick-btn span {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--tb-ink);
+    text-align: center;
+    line-height: 1.15;
+}
+
+/* Pending Approval Alert Banner on Home */
+.tb-live-alert {
+    border: 1.5px solid #E2A83B;
+    background: linear-gradient(120deg, #FFFBF1 0%, #FDF2D6 100%);
+    border-radius: 16px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+}
+
+.tb-live-alert strong {
+    display: block;
+    font-size: 13px;
+    color: #5C3D02;
+}
+
+.tb-live-alert span {
+    font-size: 12px;
+    color: #82590B;
+}
+
+.tb-live-alert__cta {
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--tb-dark);
+    color: #FFFFFF;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Cards & Sections */
+.tb-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 4px 2px -4px;
+}
+
+.tb-section-title h2 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 800;
+}
+
+.tb-section-title button {
+    border: 0;
+    background: transparent;
+    color: var(--tb-primary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tb-card {
+    background: var(--tb-surface);
+    border: 1px solid var(--tb-border);
+    border-radius: 18px;
+    padding: 16px;
+}
+
+/* Offers Horizontal Strip */
+.tb-offers {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+}
+
+.tb-offers::-webkit-scrollbar {
+    display: none;
+}
+
+.tb-offer-tile {
+    min-width: 224px;
+    border-radius: 16px;
+    padding: 14px;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+    color: #FFFFFF;
+    background: linear-gradient(135deg, var(--tb-dark) 0%, #12585B 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.tb-offer-tile--gold {
+    background: linear-gradient(135deg, #272219 0%, #5B4217 100%);
+}
+
+.tb-offer-tile strong {
+    font-size: 13.5px;
+    line-height: 1.25;
+}
+
+.tb-offer-tile small {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.tb-offer-tile span {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--tb-gold);
+}
+
+/* Transactions */
+.tb-tx-list {
+    display: grid;
+    gap: 12px;
+}
+
+.tb-tx-row {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 11px;
+    align-items: center;
+}
+
+.tb-tx-ico {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--tb-bg);
+    color: var(--tb-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+}
+
+.tb-tx-ico--brand {
+    background: #111315;
+    color: #FFFFFF;
+}
+
+.tb-tx-row strong {
+    display: block;
+    font-size: 13px;
+}
+
+.tb-tx-row small {
+    font-size: 11.5px;
+    color: var(--tb-muted);
+}
+
+.tb-tx-amt {
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+}
+
+.tb-tx-amt--in { color: var(--tb-approve); }
+
+/* Credit Card Graphic (Kartlarım Tab) */
+.tb-vcard {
+    border-radius: 20px;
+    padding: 20px;
+    color: #FFFFFF;
+    background: linear-gradient(140deg, #062526 0%, #0D4B4E 58%, #072829 100%);
+    border: 1px solid rgba(226, 168, 59, 0.32);
+    box-shadow: 0 14px 32px rgba(6, 40, 42, 0.24);
+    position: relative;
+    overflow: hidden;
+}
+
+.tb-vcard::after {
+    content: "";
+    position: absolute;
+    width: 190px;
+    height: 190px;
+    right: -50px;
+    top: -60px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(226, 168, 59, 0.28) 0%, transparent 70%);
+}
+
+.tb-vcard__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.tb-vcard__num {
+    font-size: 18px;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    margin-bottom: 18px;
+}
+
+.tb-vcard__foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 12px;
+}
+
+.tb-switch-list {
+    display: grid;
+    gap: 12px;
+}
+
+.tb-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.tb-switch-row small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--tb-muted);
+}
+
+.tb-toggle {
+    appearance: none;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: #CBD5DC;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.18s ease;
+    flex-shrink: 0;
+}
+
+.tb-toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    transition: transform 0.18s var(--tb-ease);
+}
+
+.tb-toggle:checked {
+    background: var(--tb-approve);
+}
+
+.tb-toggle:checked::after {
+    transform: translateX(20px);
+}
+
+/* Başvurular Tab */
+.tb-apply-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.tb-apply-tile {
+    border: 1.5px solid var(--tb-border);
+    background: var(--tb-surface);
+    border-radius: 16px;
+    padding: 13px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: all 0.16s ease;
+}
+
+.tb-apply-tile.is-selected,
+.tb-apply-tile:hover {
+    border-color: var(--tb-primary);
+    background: #F4FAFA;
+}
+
+.tb-apply-tile strong {
+    font-size: 13px;
+    line-height: 1.25;
+}
+
+.tb-apply-tile span {
+    font-size: 11.5px;
+    color: var(--tb-muted);
+}
+
+.tb-apply-form {
+    display: none;
+}
+
+.tb-apply-form.is-active {
+    display: grid;
+    gap: 13px;
+}
+
+.tb-field {
+    display: grid;
+    gap: 5px;
+}
+
+.tb-field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--tb-muted);
+    display: flex;
+    justify-content: space-between;
+}
+
+.tb-input, .tb-select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1.5px solid var(--tb-border);
+    background: #FFFFFF;
+    font-size: 13.5px;
+}
+
+.tb-range {
+    width: 100%;
+    accent-color: var(--tb-primary);
+}
+
+.tb-vade-pills {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+
+.tb-vade-pill {
+    position: relative;
+    cursor: pointer;
+}
+
+.tb-vade-pill input {
+    position: absolute;
+    opacity: 0;
+}
+
+.tb-vade-pill span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    border-radius: 10px;
+    border: 1.5px solid var(--tb-border);
+    font-size: 12px;
+    font-weight: 700;
+    background: #FFFFFF;
+}
+
+.tb-vade-pill input:checked + span {
+    background: var(--tb-primary);
+    border-color: var(--tb-primary);
+    color: #FFFFFF;
+}
+
+.tb-calc-box {
+    background: var(--tb-bg);
+    border: 1px solid var(--tb-border);
+    border-radius: 13px;
+    padding: 12px 14px;
+    display: grid;
+    gap: 6px;
+    font-size: 12.5px;
+}
+
+.tb-calc-box div {
+    display: flex;
+    justify-content: space-between;
+}
+
+.tb-app-item {
+    border: 1px solid var(--tb-border);
+    border-radius: 14px;
+    padding: 12px 13px;
+    background: #F9FBFC;
+    display: grid;
+    gap: 6px;
+}
+
+.tb-app-item__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.tb-app-item strong {
+    font-size: 13px;
+}
+
+.tb-app-item small {
+    font-size: 11.5px;
+    color: var(--tb-muted);
+}
+
+.tb-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--tb-approve-bg);
+    color: var(--tb-approve);
+    white-space: nowrap;
+}
+
+.tb-pill--cancel {
+    background: var(--tb-reject-bg);
+    color: var(--tb-reject);
+}
+
+.tb-app-cancel {
+    border: 0;
+    background: transparent;
+    color: var(--tb-reject);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+    justify-self: end;
+}
+
+/* 3D Approval Sheet */
+.tb-merchant-head {
+    text-align: center;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--tb-border);
+    margin-bottom: 14px;
+}
+
+.tb-merchant-icon {
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 8px;
+    border-radius: 14px;
+    background: #111315;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tb-amount {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--tb-dark);
+    letter-spacing: -0.025em;
+    margin-top: 6px;
+}
+
+.tb-rows {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.tb-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+}
+
+.tb-row span { color: var(--tb-muted); }
+
+.tb-biometric {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--tb-approve-bg);
+    color: var(--tb-approve);
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 16px;
+}
+
+.tb-actions {
+    display: grid;
+    gap: 9px;
+}
+
+.tb-btn {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 13px;
+    border: 0;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.14s ease, background 0.16s ease;
+}
+
+.tb-btn:active { transform: scale(0.985); }
+
+.tb-btn--primary {
+    background: var(--tb-primary);
+    color: #FFFFFF;
+}
+
+.tb-btn--primary:hover { background: var(--tb-dark); }
+
+.tb-btn--approve {
+    background: var(--tb-approve);
+    color: #FFFFFF;
+    box-shadow: 0 8px 18px rgba(11, 135, 91, 0.28);
+}
+
+.tb-btn--approve:hover { background: var(--tb-approve-hover); }
+
+.tb-btn--reject {
+    background: var(--tb-reject-bg);
+    color: var(--tb-reject);
+    border: 1px solid #F2BABA;
+}
+
+.tb-result {
+    text-align: center;
+    padding: 16px 8px;
+}
+
+.tb-result__badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tb-result__badge--ok { background: var(--tb-approve-bg); color: var(--tb-approve); }
+.tb-result__badge--err { background: var(--tb-reject-bg); color: var(--tb-reject); }
+
+.tb-result h2 { margin: 0 0 6px; font-size: 19px; }
+.tb-result p { margin: 0 0 14px; color: var(--tb-muted); font-size: 13px; }
+
+.tb-toast-banner {
+    background: var(--tb-approve-bg);
+    border: 1px solid #B5E6D3;
+    color: #086846;
+    border-radius: 13px;
+    padding: 10px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+/* Fixed Bottom 5-Tab Bar (Yapı Kredi Mobil Ergonomics) */
+.tb-tabbar {
+    background: #FFFFFF;
+    border-top: 1px solid var(--tb-border);
+    padding: 8px 6px 8px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    flex-shrink: 0;
+}
+
+.tb-tab {
+    border: 0;
+    background: transparent;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #798B96;
+    cursor: pointer;
+    position: relative;
+}
+
+.tb-tab.is-active {
+    color: var(--tb-primary);
+}
+
+.tb-tab__badge {
+    position: absolute;
+    top: -1px;
+    right: calc(50% - 17px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--tb-gold);
+    color: var(--tb-dark);
+    font-size: 10px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tb-homebar {
+    height: 5px;
+    width: 118px;
+    border-radius: 999px;
+    background: #1A2429;
+    margin: 0 auto 8px;
+    opacity: 0.22;
+    flex-shrink: 0;
+}
+
+.tb-mini-toast {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 76px;
+    background: var(--tb-dark);
+    color: #FFFFFF;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    z-index: 30;
+}
+
+.tb-mini-toast[hidden] { display: none; }
+
+@media (max-width: 480px) {
+    body {
+        padding: 0;
+        background: var(--tb-bg);
+        align-items: stretch;
+    }
+    .tb-phone {
+        width: 100%;
+        height: 100vh;
+        min-height: 100vh;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+    .tb-statusbar, .tb-homebar {
+        display: none;
+    }
+}

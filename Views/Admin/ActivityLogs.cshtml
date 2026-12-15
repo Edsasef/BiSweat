@@ -1,0 +1,48 @@
+@model List<AdminActivityLog>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "İşlem & Güvenlik Günlüğü";
+    var types = ViewBag.ActionTypes as List<string> ?? new();
+    string? selectedType = ViewBag.SelectedType;
+}
+
+<section class="adm-panel">
+    <div class="adm-panel__head">
+        <h2>Yönetici Aktivite Akışı (Audit Log)</h2>
+        <span class="bs-mono">@Model.Count kayıt</span>
+    </div>
+
+    <div class="adm-status-tabs">
+        <a asp-controller="Admin" asp-action="ActivityLogs" class="adm-tab @(string.IsNullOrEmpty(selectedType) ? "is-active" : "")">Tümü</a>
+        @foreach (var t in types)
+        {
+            <a asp-controller="Admin" asp-action="ActivityLogs" asp-route-type="@t" class="adm-tab @(selectedType == t ? "is-active" : "")">@t</a>
+        }
+    </div>
+
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th>Tarih &amp; Saat</th>
+                    <th>Kategori</th>
+                    <th>Hedef</th>
+                    <th>İşlem Detayı</th>
+                    <th>Yönetici</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model)
+                {
+                    <tr>
+                        <td class="bs-mono" style="white-space:nowrap;">@log.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+                        <td><span class="adm-log-pill">@log.ActionType</span></td>
+                        <td class="bs-mono"><strong>@log.EntityName</strong></td>
+                        <td>@log.Details</td>
+                        <td class="bs-mono adm-muted">@log.AdminEmail</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

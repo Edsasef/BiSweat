@@ -1,0 +1,123 @@
+@model CustomerProfileViewModel
+@{
+    ViewData["Title"] = "Hesabım";
+    var c = Model.Customer;
+}
+
+<section class="bs-page-head">
+    <div class="bs-container bs-page-head__inner">
+        <div>
+            <h1 class="bs-heading">HOŞ GELDİNİZ, @c.FullName.ToUpperInvariant()</h1>
+            <p class="bs-subhead">@c.Email · Üyelik Tarihi: <span class="bs-mono">@c.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</span></p>
+        </div>
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="bs-btn bs-btn--outline">Çıkış Yap</button>
+        </form>
+    </div>
+</section>
+
+<section class="bs-section bs-section--compact">
+    <div class="bs-container">
+        @if (TempData["ProfileMessage"] != null)
+        {
+            <div class="bs-alert bs-alert--ok">@TempData["ProfileMessage"]</div>
+        }
+        @if (TempData["ProfileError"] != null)
+        {
+            <div class="bs-alert bs-alert--err">@TempData["ProfileError"]</div>
+        }
+
+        <div class="bs-profile-grid">
+            <div class="bs-form-card">
+                <h2>Profil &amp; Teslimat Bilgilerim</h2>
+                <form asp-controller="Account" asp-action="UpdateProfile" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="bs-form-grid">
+                        <div class="bs-field bs-field--full">
+                            <label for="p-name">Ad Soyad</label>
+                            <input id="p-name" name="fullName" value="@c.FullName" class="bs-input" required />
+                        </div>
+                        <div class="bs-field">
+                            <label for="p-email">E-posta</label>
+                            <input id="p-email" value="@c.Email" class="bs-input" disabled />
+                        </div>
+                        <div class="bs-field">
+                            <label for="p-phone">Telefon</label>
+                            <input id="p-phone" name="phone" value="@c.Phone" class="bs-input" />
+                        </div>
+                        <div class="bs-field">
+                            <label for="p-city">İl</label>
+                            <input id="p-city" name="city" value="@c.City" class="bs-input" />
+                        </div>
+                        <div class="bs-field">
+                            <label for="p-district">İlçe</label>
+                            <input id="p-district" name="district" value="@c.District" class="bs-input" />
+                        </div>
+                        <div class="bs-field bs-field--full">
+                            <label for="p-address">Teslimat Adresi</label>
+                            <textarea id="p-address" name="address" rows="3" class="bs-input">@c.Address</textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="bs-btn bs-btn--dark">Bilgilerimi Güncelle</button>
+                </form>
+            </div>
+
+            <div class="bs-form-card">
+                <h2>Sipariş Geçmişim (@Model.Orders.Count)</h2>
+                @if (Model.Orders.Count == 0)
+                {
+                    <div class="bs-empty">
+                        <h3>Henüz siparişiniz bulunmuyor.</h3>
+                        <p>BiSweat koleksiyonunu keşfedip ilk siparişinizi oluşturabilirsiniz.</p>
+                        <a asp-controller="Shop" asp-action="Index" class="bs-btn bs-btn--accent">Koleksiyona Git</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="bs-profile-orders">
+                        @foreach (var order in Model.Orders)
+                        {
+                            <div class="bs-profile-order">
+                                <div class="bs-profile-order__head">
+                                    <div>
+                                        <strong class="bs-mono">@order.OrderNumber</strong>
+                                        <small class="bs-mono">@order.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                                    </div>
+                                    <span class="bs-status-pill bs-status--@order.Status.ToLowerInvariant().Replace(" ", "-")">@order.Status</span>
+                                </div>
+                                <div class="bs-checkout-items">
+                                    @foreach (var item in order.Items)
+                                    {
+                                        <div class="bs-checkout-item">
+                                            <img src="@item.ProductImageUrl" alt="@item.ProductName" />
+                                            <div>
+                                                <strong>@item.ProductName</strong>
+                                                <small>Beden: @item.SelectedSize · @item.Quantity adet</small>
+                                            </div>
+                                            <span class="bs-mono">@item.LineTotal.ToString("N0") ₺</span>
+                                        </div>
+                                    }
+                                </div>
+                                <div class="bs-profile-order__foot">
+                                    <span>@order.District / @order.City</span>
+                                    <div class="bs-profile-order__foot-right">
+                                        <strong class="bs-mono">@order.TotalAmount.ToString("N0") ₺</strong>
+                                        @if (order.Status is "Beklemede" or "Hazırlanıyor")
+                                        {
+                                            <form asp-controller="Account" asp-action="CancelOrder" method="post" class="js-cancel-order-form" data-order-number="@order.OrderNumber">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="orderId" value="@order.Id" />
+                                                <button type="submit" class="bs-btn bs-btn--danger bs-btn--sm">Siparişi İptal Et</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

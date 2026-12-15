@@ -1,0 +1,71 @@
+@model CustomerRegisterViewModel
+@{
+    ViewData["Title"] = "Üye Ol";
+}
+
+<section class="bs-auth-section">
+    <div class="bs-container bs-narrow">
+        <div class="bs-auth-card">
+            <h1 class="bs-heading">YENİ ÜYELİK OLUŞTUR</h1>
+            <p class="bs-subhead">BiSweat hesabınızla adres bilgilerinizi kaydedin, sipariş geçmişinizi tek yerden izleyin.</p>
+
+            <form asp-controller="Account" asp-action="Register" method="post" class="bs-auth-form">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="bs-alert bs-alert--err"></div>
+
+                <div class="bs-form-grid">
+                    <div class="bs-field bs-field--full">
+                        <label asp-for="FullName">Ad Soyad</label>
+                        <input asp-for="FullName" class="bs-input" placeholder="Örn: Mert Aydın" required />
+                        <span asp-validation-for="FullName" class="bs-val"></span>
+                    </div>
+
+                    <div class="bs-field">
+                        <label asp-for="Email">E-posta Adresi</label>
+                        <input asp-for="Email" type="email" class="bs-input" placeholder="ornek@eposta.com" required />
+                        <span asp-validation-for="Email" class="bs-val"></span>
+                    </div>
+
+                    <div class="bs-field">
+                        <label asp-for="Phone">Telefon (Opsiyonel)</label>
+                        <input asp-for="Phone" class="bs-input" placeholder="05XX XXX XX XX" />
+                    </div>
+
+                    <div class="bs-field">
+                        <label asp-for="Password">Şifre (En az 6 karakter)</label>
+                        <input asp-for="Password" type="password" class="bs-input" placeholder="••••••••" required />
+                        <span asp-validation-for="Password" class="bs-val"></span>
+                    </div>
+
+                    <div class="bs-field">
+                        <label asp-for="ConfirmPassword">Şifre Tekrar</label>
+                        <input asp-for="ConfirmPassword" type="password" class="bs-input" placeholder="••••••••" required />
+                        <span asp-validation-for="ConfirmPassword" class="bs-val"></span>
+                    </div>
+
+                    <div class="bs-field">
+                        <label asp-for="City">İl (Opsiyonel)</label>
+                        <input asp-for="City" class="bs-input" placeholder="İstanbul" />
+                    </div>
+
+                    <div class="bs-field">
+                        <label asp-for="District">İlçe (Opsiyonel)</label>
+                        <input asp-for="District" class="bs-input" placeholder="Kadıköy" />
+                    </div>
+
+                    <div class="bs-field bs-field--full">
+                        <label asp-for="Address">Teslimat Adresi (Opsiyonel)</label>
+                        <textarea asp-for="Address" rows="2" class="bs-input" placeholder="Mahalle, sokak, bina no..."></textarea>
+                    </div>
+                </div>
+
+                <button type="submit" class="bs-btn bs-btn--accent bs-btn--lg bs-btn--full">Hesabımı Oluştur</button>
+            </form>
+
+            <p class="bs-auth-switch">
+                Zaten üye misiniz?
+                <a asp-controller="Account" asp-action="Login">Giriş Yap</a>
+            </p>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,239 @@
+@using System.Text.Json
+@model AdminDashboardViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Genel Bakış";
+    var rangeLabel = Model.Range switch
+    {
+        "7d" => "Son 7 Gün",
+        "30d" => "Son 30 Gün",
+        _ => "Tüm Zamanlar"
+    };
+}
+
+<div class="adm-export-bar">
+    <div class="adm-range-tabs">
+        <span class="adm-range-label">Dönem:</span>
+        <a asp-controller="Admin" asp-action="Index" asp-route-range="7d" class="adm-tab @(Model.Range == "7d" ? "is-active" : "")">Son 7 Gün</a>
+        <a asp-controller="Admin" asp-action="Index" asp-route-range="30d" class="adm-tab @(Model.Range == "30d" ? "is-active" : "")">Son 30 Gün</a>
+        <a asp-controller="Admin" asp-action="Index" asp-route-range="all" class="adm-tab @(Model.Range == "all" ? "is-active" : "")">Tümü</a>
+    </div>
+    <div class="adm-export-actions">
+        <a asp-controller="Admin" asp-action="ExecutiveReport" asp-route-range="@Model.Range" target="_blank" class="bs-btn bs-btn--accent bs-btn--sm">Yönetici Raporu (PDF)</a>
+        <a asp-controller="Admin" asp-action="ExportOrdersCsv" class="bs-btn bs-btn--dark bs-btn--sm">Siparişler (.csv)</a>
+        <a asp-controller="Admin" asp-action="ExportProductsCsv" class="bs-btn bs-btn--outline bs-btn--sm">Stok Raporu (.csv)</a>
+    </div>
+</div>
+
+<div class="adm-stats">
+    <div class="adm-stat-card">
+        <span class="adm-stat-label">Toplam Ciro (@rangeLabel)</span>
+        <strong class="adm-stat-val bs-mono">@Model.TotalRevenue.ToString("N0") ₺</strong>
+        <span class="adm-stat-sub">Ort. Sepet: <strong class="bs-mono">@Model.AverageOrderValue.ToString("N0") ₺</strong></span>
+    </div>
+    <div class="adm-stat-card">
+        <span class="adm-stat-label">Siparişler (@rangeLabel)</span>
+        <strong class="adm-stat-val bs-mono">@Model.TotalOrders</strong>
+        <span class="adm-stat-sub">@Model.PendingOrders sipariş hazırlanmayı bekliyor</span>
+    </div>
+    <div class="adm-stat-card">
+        <span class="adm-stat-label">Aktif Sweatshirt</span>
+        <strong class="adm-stat-val bs-mono">@Model.ActiveProducts / @Model.TotalProducts</strong>
+        <span class="adm-stat-sub">Toplam @Model.TotalStockUnits adet stok</span>
+    </div>
+    <div class="adm-stat-card">
+        <span class="adm-stat-label">Üye / Kupon / Banka</span>
+        <strong class="adm-stat-val bs-mono">@Model.TotalCustomers · @Model.ActiveCoupons · @Model.PendingBankApps</strong>
+        <span class="adm-stat-sub">@Model.TotalReviews yorum · @Model.TotalSubscribers abone</span>
+    </div>
+</div>
+
+<div class="adm-grid-2" style="margin-bottom:20px;">
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Günlük Ciro Trendi (₺)</h2>
+            <span class="adm-muted">@rangeLabel</span>
+        </div>
+        <div class="adm-chart-box"><canvas id="revChart"></canvas></div>
+    </section>
+
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>En Çok Satan 5 Sweatshirt (Adet)</h2>
+            <span class="adm-muted">@rangeLabel</span>
+        </div>
+        <div class="adm-chart-box"><canvas id="topProductsChart"></canvas></div>
+    </section>
+</div>
+
+<div class="adm-grid-2" style="margin-bottom:20px;">
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Sipariş Durum Dağılımı</h2>
+            <a asp-controller="Admin" asp-action="Orders" class="bs-link-arrow">Siparişler →</a>
+        </div>
+        <div class="adm-chart-box"><canvas id="statusChart"></canvas></div>
+    </section>
+
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Kategori Dağılımı (Ürün Adedi)</h2>
+            <a asp-controller="Admin" asp-action="Categories" class="bs-link-arrow">Kategoriler →</a>
+        </div>
+        <div class="adm-chart-box"><canvas id="catChart"></canvas></div>
+    </section>
+</div>
+
+<div class="adm-grid-2" style="margin-bottom:20px;">
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Son Siparişler</h2>
+            <a asp-controller="Admin" asp-action="Orders" class="bs-link-arrow">Tümü →</a>
+        </div>
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th>Sipariş No</th>
+                        <th>Müşteri</th>
+                        <th>Tutar</th>
+                        <th>Durum</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model.RecentOrders)
+                    {
+                        <tr>
+                            <td class="bs-mono"><strong>@order.OrderNumber</strong></td>
+                            <td>
+                                <div>@order.CustomerName</div>
+                                <small class="adm-muted">@order.City</small>
+                            </td>
+                            <td class="bs-mono">@order.TotalAmount.ToString("N0") ₺</td>
+                            <td><span class="bs-status-pill bs-status--@order.Status.ToLowerInvariant().Replace(" ", "-")">@order.Status</span></td>
+                            <td><a asp-controller="Admin" asp-action="OrderDetail" asp-route-id="@order.Id" class="adm-link">Detay</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="adm-panel">
+        <div class="adm-panel__head">
+            <h2>Düşük Stok Uyarıları</h2>
+            <a asp-controller="Admin" asp-action="Products" class="bs-link-arrow">Stok Yönetimi →</a>
+        </div>
+        @if (Model.LowStockProducts.Count == 0)
+        {
+            <p class="adm-empty-note">Tüm ürünlerde stok seviyesi 10 adedin üzerinde.</p>
+        }
+        else
+        {
+            <div class="adm-lowstock-list">
+                @foreach (var p in Model.LowStockProducts)
+                {
+                    <div class="adm-lowstock-row">
+                        <img src="@p.ImageUrl" alt="@p.Name" />
+                        <div>
+                            <strong>@p.Name</strong>
+                            <small class="bs-mono">@p.Sku · @p.ColorName</small>
+                        </div>
+                        <span class="bs-badge bs-badge--accent bs-mono">@p.StockQuantity adet</span>
+                        <a asp-controller="Admin" asp-action="EditProduct" asp-route-id="@p.Id" class="adm-link">Düzenle</a>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+<section class="adm-panel">
+    <div class="adm-panel__head">
+        <h2>Son Yönetici Aktiviteleri</h2>
+        <a asp-controller="Admin" asp-action="ActivityLogs" class="bs-link-arrow">Tüm Günlük →</a>
+    </div>
+    <div class="adm-log-feed">
+        @foreach (var log in Model.RecentLogs)
+        {
+            <div class="adm-log-item">
+                <span class="adm-log-pill">@log.ActionType</span>
+                <div class="adm-log-body">
+                    <strong>@log.EntityName</strong> — @log.Details
+                    <small class="adm-muted">@log.AdminEmail · @log.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    if (window.Chart) {
+        new Chart(document.getElementById('revChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(JsonSerializer.Serialize(Model.RevenueLabels)),
+                datasets: [{
+                    label: 'Ciro (₺)',
+                    data: @Html.Raw(JsonSerializer.Serialize(Model.RevenueValues)),
+                    backgroundColor: '#E8451E',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        new Chart(document.getElementById('topProductsChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(JsonSerializer.Serialize(Model.TopProductLabels)),
+                datasets: [{
+                    label: 'Satılan Adet',
+                    data: @Html.Raw(JsonSerializer.Serialize(Model.TopProductSales)),
+                    backgroundColor: '#111315',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+
+        new Chart(document.getElementById('statusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: @Html.Raw(JsonSerializer.Serialize(Model.OrderStatusLabels)),
+                datasets: [{
+                    data: @Html.Raw(JsonSerializer.Serialize(Model.OrderStatusCounts)),
+                    backgroundColor: ['#D97706', '#E8451E', '#2563EB', '#147A4B', '#C42B2B'],
+                    borderWidth: 0
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+        });
+
+        new Chart(document.getElementById('catChart'), {
+            type: 'doughnut',
+            data: {
+                labels: @Html.Raw(JsonSerializer.Serialize(Model.CategoryChartLabels)),
+                datasets: [{
+                    data: @Html.Raw(JsonSerializer.Serialize(Model.CategoryChartCounts)),
+                    backgroundColor: ['#111315', '#E8451E', '#395273', '#414D3B', '#A5A9AE', '#CFC3B1'],
+                    borderWidth: 0
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+        });
+    }
+</script>
