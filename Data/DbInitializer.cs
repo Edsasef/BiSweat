@@ -348,7 +348,7 @@ public static class DbInitializer
                     OrderNumber = "BSW-2026-1041",
                     CustomerName = "Kerem Arslan",
                     CustomerEmail = "kerem.arslan@example.com",
-                    CustomerPhone = "0532 418 22 90",
+                    CustomerPhone = "123456",
                     City = "İstanbul",
                     District = "Kadıköy",
                     ShippingAddress = "Caferağa Mah. Moda Cad. No:48 D:6",
@@ -368,7 +368,7 @@ public static class DbInitializer
                     OrderNumber = "BSW-2026-1042",
                     CustomerName = "Selin Demirtaş",
                     CustomerEmail = "selin.d@example.com",
-                    CustomerPhone = "0541 809 14 35",
+                    CustomerPhone = "123456",
                     City = "Ankara",
                     District = "Çankaya",
                     ShippingAddress = "Tunalı Hilmi Cad. Bülten Sok. No:12 D:4",
@@ -387,7 +387,7 @@ public static class DbInitializer
                     OrderNumber = "BSW-2026-1043",
                     CustomerName = "Emre Kaya",
                     CustomerEmail = "emre.kaya@example.com",
-                    CustomerPhone = "0555 312 67 18",
+                    CustomerPhone = "123456",
                     City = "İzmir",
                     District = "Karşıyaka",
                     ShippingAddress = "Bostanlı Mah. Cemal Gürsel Cad. No:204 D:9",
@@ -1211,7 +1211,13 @@ public static class DbInitializer
     private static void SeedCustomerUsers(AppDbContext db)
     {
         if (db.CustomerUsers.Any())
+        {
+            db.Database.ExecuteSqlRaw("""
+                UPDATE "CustomerUsers" SET "Phone" = '123456' WHERE "Phone" IN ('0532 418 22 90', '0541 809 14 35', '0555 312 67 18');
+                UPDATE "Orders" SET "CustomerPhone" = '123456' WHERE "CustomerPhone" IN ('0532 418 22 90', '0541 809 14 35', '0555 312 67 18');
+                """);
             return;
+        }
 
         var sampleUsers = new List<CustomerUser>
         {
@@ -1220,7 +1226,7 @@ public static class DbInitializer
                 FullName = "Kerem Arslan",
                 Email = "kerem.arslan@example.com",
                 PasswordHash = PasswordService.HashPassword("BiSweat123!"),
-                Phone = "0532 418 22 90",
+                Phone = "123456",
                 City = "İstanbul",
                 District = "Kadıköy",
                 Address = "Caferağa Mah. Moda Cad. No:48 D:6",
@@ -1231,7 +1237,7 @@ public static class DbInitializer
                 FullName = "Selin Demirtaş",
                 Email = "selin.d@example.com",
                 PasswordHash = PasswordService.HashPassword("BiSweat123!"),
-                Phone = "0541 809 14 35",
+                Phone = "123456",
                 City = "Ankara",
                 District = "Çankaya",
                 Address = "Tunalı Hilmi Cad. Bülten Sok. No:12 D:4",
@@ -1242,7 +1248,7 @@ public static class DbInitializer
                 FullName = "Emre Kaya",
                 Email = "emre.kaya@example.com",
                 PasswordHash = PasswordService.HashPassword("BiSweat123!"),
-                Phone = "0555 312 67 18",
+                Phone = "123456",
                 City = "İzmir",
                 District = "Karşıyaka",
                 Address = "Bostanlı Mah. Cemal Gürsel Cad. No:204 D:9",
